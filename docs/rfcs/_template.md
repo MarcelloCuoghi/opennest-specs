@@ -1,10 +1,10 @@
 # OpenNest RFC-NNN: <Titolo>
 
-**Status:** Draft 0.1
-**Project:** Nido / OpenNest
-**Date:** AAAA-MM-GG
-**Depends on:**
-**Scope:**
+**Stato:** Draft 0.1
+**Progetto:** Nido / OpenNest
+**Data:** AAAA-MM-GG
+**Dipende da:**
+**Ambito:**
 
 > Avvertenza di sicurezza, se pertinente.
 
@@ -30,3 +30,9 @@
 ## 7. Decisione richiesta
 
 ## Riferimenti
+
+## Cronologia
+
+| Versione | Data | Modifiche |
+|---|---|---|
+| 0.1 | AAAA-MM-GG | Bozza iniziale. |
