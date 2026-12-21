@@ -1,10 +1,14 @@
 id,source,requirement,evidence_required,gate,status,evidence_refs
-REG-01,Allegato A 1(a),Rilevare e segnalare abbandono,Test end-to-end su scenari reali,Release safety,OPEN,
-REG-02,Allegato A 1(b),Attivazione automatica,Test avvio viaggio/uso ripetuto,Release safety,OPEN,
-REG-03,Allegato A 1(c),Conferma attivazione,Verifica segnale percepibile,Release safety,OPEN,
-REG-04,Allegato A 1(d),Segnale tempestivo visivo+acustico o visivo+aptico,Misure di latenza e percepibilità,Release safety,OPEN,
-REG-05,Allegato A 1(f),Batteria scarica se applicabile,Test scarica/batteria guasta,Release safety,OPEN,
-REG-06,Allegato A 1(g),Comunicazione automatica eventuale,Se implementata test provider/consenso,Feature gate,OPEN,
-REG-07,Allegato A 2,Nessuna alterazione del sistema di ritenuta/veicolo,Documentazione del produttore e valutazione tecnica,Release safety,OPEN,
-REG-08,Dichiarazione di conformità,Responsabilità e ambito del fabbricante,Analisi legale dell'insieme hardware-software,Release safety,OPEN,
-REG-09,GPSR UE 2023/988 se applicabile,Sicurezza generale del prodotto,Valutazione ambito e dossier,Release safety,OPEN,
+REG-01,Allegato A 1(a); art. 1 lett. b),Segnalare l'abbandono all'allontanamento del conducente,Test end-to-end su scenari reali,G3,OPEN,ALM-T02 ALM-T37 VAL-03 VAL-21 VAL-25 VAL-35
+REG-02,Allegato A 1(b),Attivazione automatica a ogni utilizzo,Test di avvio viaggio ripetuto senza azioni dell'utente,G3,OPEN,OBS-T21 AND-T24 AND-T28 AND-T36
+REG-03,Allegato A 1(c),Conferma dell'avvenuta attivazione,Verifica di un segnale percepibile anche con il servizio avviato dal background,G3,OPEN,ALM-T25 AND-T28 AND-T21
+REG-04,Allegato A 1(d),Segnale tempestivo visivo + acustico o visivo + aptico,Misure di latenza e percepibilità,G3,OPEN,ALM-T02 ENG-T19 AND-T08 AND-T21 AND-T26 VAL-20 VAL-21 VAL-31 VAL-32 VAL-33 VAL-41
+REG-05,Allegato A 1(f),"Segnalazione della batteria scarica del sensore e, come elemento del sistema, del telefono","Test con batteria scarica o guasta; avviso di batteria del telefono bassa in sessione (RFC-005 §8)",G3,OPEN,ALM-T20 ALM-T46 AND-T20 AND-T41 VAL-06 VAL-14
+REG-06,Allegato A 1(g),Comunicazione automatica (facoltativa),Se implementata: test di provider e consenso,Feature gate,OPEN,
+REG-07,Allegato A 2,Nessuna alterazione di veicolo o sistema di ritenuta,Documentazione del produttore e valutazione tecnica,G4,OPEN,VAL-17
+REG-08,Art. 5 c. 4; Allegato B,Dichiarazione di conformità e responsabilità del fabbricante,Analisi legale dell'insieme hardware + software,G4,OPEN,
+REG-09,Reg. (UE) 2023/988,Sicurezza generale del prodotto se applicabile,Valutazione dell'ambito (art. 6 par. 1 lett. c),G4,OPEN,
+REG-10,Allegato A 1(e),Capacità di attivare il sistema di comunicazione della lettera g),Interpretazione della lettera e) rispetto alla g),G4,OPEN,
+REG-11,Art. 5 cc. 1-3,Documentazione tecnica e valutazione delle interazioni,Dossier tecnico,G4,OPEN,
+REG-12,Art. 5 c. 5,Istruzioni di installazione uso e manutenzione,Guida utente con limiti,G4,OPEN,
+REG-13,Reg. (UE) 2024/2847; D.Lgs. 211/2026,Qualificazione come software libero non commerciale,Verifica legale a ogni cambio del modello di distribuzione,G4,OPEN,

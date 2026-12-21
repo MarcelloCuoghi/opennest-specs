@@ -1,22 +1,680 @@
-# Hazard register (RFC-006 §5). Ogni voce resta OPEN finché mitigazione e test non sono verificati.
-# Campi da completare per hazard: severity, detectability, residual_risk, decision, reviewer (RFC-006 §4).
-schema_version: 1
+# Registro degli hazard (RFC-006 §4–§5). È l'unica fonte del testo degli hazard: le RFC citano solo gli ID.
+#
+# Campi per hazard:
+#   scenario            guasto o situazione operativa
+#   trigger             condizioni di innesco
+#   causal_chain        catena causale: hardware → BLE → Android → Core → notifica → percezione umana
+#   consequence         effetto sul sistema e sulla persona
+#   severity            proposta iniziale, da confermare al G3 dal revisore di sicurezza:
+#                         CATASTROPHIC  può portare a un mancato allarme con un bambino a bordo, o a un danno fisico
+#                         MAJOR         allarme tardivo, falsa rassicurazione temporanea o stato fuorviante
+#                         MODERATE      falsi allarmi o disturbo che possono indurre a disattivare il sistema
+#                         MINOR         disturbo senza effetto sull'allarme
+#   detectability       come e da chi il guasto può essere rilevato
+#   uncertainty         che cosa non è noto o non è misurato
+#   mitigation          mitigazioni preventive, diagnostiche e di recupero
+#   requirements        ID di principi, invarianti e requisiti (SAF, INV, DEV, OBS, ALM, ENG, AND, REG)
+#   references          facoltativo: sezioni delle RFC, quando la regola non ha ancora un ID
+#   verification_tests  test unitari, di integrazione e strumentali (CAP, OBS-T, ALM-T, ENG-T, AND-T)
+#   validation          prove sul sistema integrato o sull'hardware (VAL, docs/validation/test-matrix.yaml)
+#   residual_risk       rischio residuo noto prima dei test; la valutazione finale spetta al G3
+#   decision, reviewer  decisione firmata dal revisore di sicurezza (RFC-006 §4)
+#   status              OPEN finché mitigazione e test non sono verificati
+#
+# «da definire» indica un collegamento che non esiste ancora: non va inventato.
+# Le probabilità non si stimano: nessun punteggio RPN (RFC-006 §4).
+schema_version: 2
 hazards:
-  - {id: H-01, scenario: "Bambino presente ma sensore comunica EMPTY", consequence: "Mancato allarme", mitigation: "Qualità evidenza, test carichi/posizionamento, fault detection", tests: [VAL-01], status: OPEN}
-  - {id: H-02, scenario: "Clip chiusa interpretata come presenza certa", consequence: "Stato fuorviante", mitigation: "Distinzione RESTRAINT_CLOSURE/SEAT_OCCUPANCY", tests: [VAL-02], status: OPEN}
-  - {id: H-03, scenario: "BLE perso durante presenza", consequence: "Mancata sorveglianza", mitigation: "Stato degradato, ultima presenza storica, warning", tests: [VAL-03], status: OPEN}
-  - {id: H-04, scenario: "Android termina app o FGS", consequence: "Nessun allarme", mitigation: "Recovery best-effort, diagnostica, limiti espliciti", tests: [VAL-04], status: OPEN}
-  - {id: H-05, scenario: "Notifiche/DND/volume impediscono percezione", consequence: "Allarme non percepito", mitigation: "Readiness e test avviso, tracciamento BLOCKED", tests: [VAL-05], status: OPEN}
-  - {id: H-06, scenario: "Batteria dispositivo esaurita", consequence: "Dati assenti o falsi", mitigation: "Warning, health monitor, impossibilità dichiarata", tests: [VAL-06], status: OPEN}
-  - {id: H-07, scenario: "Eventi duplicati/fuori ordine", consequence: "Risoluzione impropria", mitigation: "Sequenze, deduplica, timestamp monotono", tests: [VAL-07], status: OPEN}
-  - {id: H-08, scenario: "Reboot ripristina vecchio SAFE", consequence: "Falsa rassicurazione", mitigation: "Dati storici, nuova lettura obbligatoria", tests: [VAL-08], status: OPEN}
-  - {id: H-09, scenario: "Riconnessione chiude allarme critico", consequence: "Rischio nascosto", mitigation: "ACKNOWLEDGED != RESOLVED", tests: [VAL-09], status: OPEN}
-  - {id: H-10, scenario: "Escalation remota fallita o duplicata", consequence: "Nessun aiuto o confusione", mitigation: "Outbox idempotente, ricevute, retry prudente", tests: [VAL-10], status: OPEN}
-  - {id: H-11, scenario: "Due seggiolini, evento attribuito al dispositivo sbagliato", consequence: "Mancato allarme mirato", mitigation: "Isolamento per DeviceId e sessione", tests: [VAL-11], status: OPEN}
-  - {id: H-12, scenario: "Firmware aggiornato cambia protocollo", consequence: "Interpretazione errata", mitigation: "Version pinning e fail-closed adapter", tests: [VAL-12], status: OPEN}
-  - {id: H-13, scenario: "App originale e Nido competono per BLE", consequence: "Monitoraggio intermittente", mitigation: "Test multi-client e avviso incompatibilità", tests: [VAL-13], status: OPEN}
-  - {id: H-14, scenario: "Telefono lasciato in auto o scarico", consequence: "Conducente non riceve allarme", mitigation: "Documentare limite, considerare ricevitore indipendente", tests: [VAL-14], status: OPEN}
-  - {id: H-15, scenario: "Allarmi frequenti inducono disattivazione", consequence: "Riduzione uso del sistema", mitigation: "Deduplica senza soppressione rischi, usability test", tests: [VAL-15], status: OPEN}
-  - {id: H-16, scenario: "Messaggio remoto con posizione errata", consequence: "Intervento nel luogo sbagliato", mitigation: "Qualità/freschezza posizione, indicazione incertezza", tests: [VAL-16], status: OPEN}
-  - {id: H-17, scenario: "Modifica involontaria seggiolino con accessorio", consequence: "Compromissione ritenuta", mitigation: "Solo installazioni approvate e documentate", tests: [VAL-17], status: OPEN}
-  - {id: H-18, scenario: "Sensore event-driven senza heartbeat", consequence: "Presenza erroneamente considerata fresca", mitigation: "Semantica per adapter e test timeout", tests: [VAL-18], status: OPEN}
+  - id: H-01
+    scenario: "Bambino presente ma il sensore comunica assenza"
+    trigger: "Carico sotto la soglia del sensore, posizionamento errato, guasto o firmware difettoso"
+    causal_chain: "Hardware: NO_LOAD errato → BLE: osservazione valida di qualità DIRECT → Core: fine sessione SESSION_ENDED_EMPTY → nessun allarme all'allontanamento"
+    consequence: "Mancato allarme"
+    severity: CATASTROPHIC
+    detectability: "Bassa: un NO_LOAD errato non si distingue da uno corretto; emerge solo da prove di carico e di posizionamento"
+    uncertainty: "Soglie e sensibilità dei sensori non pubblicate dai produttori; nessuna misura disponibile"
+    mitigation:
+      - "Solo un NO_LOAD corrente, DIRECT e con ordinamento verificato chiude la sessione (INV-010)"
+      - "Isteresi di fine sessione: l'evidenza deve restare corrente per sessionEndConfirmMs (H-29)"
+      - "Un fault del sensore non riduce mai il rischio"
+      - "Prove di carico e di posizionamento per profilo, con carichi rappresentativi (RFC-006 §8.2)"
+    requirements: [INV-010, OBS-003, OBS-017]
+    verification_tests: [CAP-14, CAP-16, OBS-T02, OBS-T24, OBS-T43]
+    validation: [VAL-01, VAL-38]
+    residual_risk: "Strutturale: un errore del sensore di qualità DIRECT non è rilevabile dal software; va dichiarato nei limiti del profilo"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-02
+    scenario: "Clip chiusa interpretata come presenza certa"
+    trigger: "Interfaccia o documentazione che equipara clip chiusa e bambino seduto, come fa l'app originale Chicco (MR-001 §3)"
+    causal_chain: "Hardware: clip CLOSED → Core: MONITORING con RESTRAINT_CLOSED_ONLY → interfaccia: messaggio fuorviante → l'utente si affida a un segnale che non prova la presenza"
+    consequence: "Stato fuorviante; con la clip aperta e il bambino ancora seduto, nessun allarme (H-19)"
+    severity: MAJOR
+    detectability: "Media: visibile nei testi dell'interfaccia e nei motivi della valutazione"
+    uncertainty: "Comportamento della clip con cinture allentate, o chiusa senza bambino: non misurato"
+    mitigation:
+      - "Segnali distinti RESTRAINT_CLOSURE e SEAT_OCCUPANCY; motivo RESTRAINT_CLOSED_ONLY"
+      - "L'interfaccia non scrive mai «bambino seduto» per una clip"
+    requirements: ["da definire"]
+    references: ["RFC-001 §2", "RFC-002 §3.1"]
+    verification_tests: [CAP-01, OBS-T03, OBS-T23]
+    validation: [VAL-02]
+    residual_risk: "Basso nel Core; dipende dai testi dell'interfaccia (RFC-005 §12)"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-03
+    scenario: "Collegamento BLE perso durante una sessione con presenza"
+    trigger: "Allontanamento del telefono, batteria del sensore esaurita, guasto, interferenze, Bluetooth spento, permesso revocato"
+    causal_chain: "BLE: LinkChanged(DISCONNECTED) → Core: perdita del collegamento con storia positiva → se la perdita è classificata male (causa locale permanente, grazia azzerata) non si arriva a CRITICAL → nessun allarme"
+    consequence: "Mancata sorveglianza; mancato allarme se la perdita non porta a CRITICAL"
+    severity: CATASTROPHIC
+    detectability: "Media: lo stato ATTENTION_REQUIRED e i motivi sono visibili, ma chi si allontana non guarda il telefono"
+    uncertainty: "Distribuzione delle cause reali di disconnessione per profilo e telefono non misurata; durata di localLossEscalationMs da fissare con l'analisi dei rischi"
+    mitigation:
+      - "SAF-007: perdita del collegamento per causa compatibile con un allontanamento → POSSIBLE_SEPARATION CRITICAL dopo la grazia G"
+      - "Causa locale (Bluetooth spento, permesso mancante): WARNING, poi POSSIBLE_SEPARATION CRITICAL dopo localLossEscalationMs"
+      - "La causa locale vale solo finché la condizione di piattaforma è presente; poi causa UNKNOWN e grazia di ripristino recoveryGraceMs"
+      - "Precedenza fissa: permesso mancante prima della radio spenta"
+      - "Batteria esaurita in sessione: POSSIBLE_SEPARATION CRITICAL, con BATTERY_LOW tra i motivi se era presente"
+    requirements: [SAF-007, INV-001, INV-008, OBS-004, OBS-012, OBS-016]
+    verification_tests: [CAP-02, OBS-T04, OBS-T14, OBS-T26, OBS-T33, OBS-T35, OBS-T47, ALM-T02, ALM-T18, ALM-T27, ALM-T33, ALM-T37, AND-T04, AND-T05, AND-T29, OBS-T51, OBS-T52, OBS-T53, ALM-T54]
+    validation: [VAL-03, VAL-25, VAL-26]
+    residual_risk: "Prima dell'escalation un WARNING con causa locale può non essere percepito"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-04
+    scenario: "Android termina l'app o il servizio"
+    trigger: "Arresto forzato, «Stop» dal Task Manager, rimozione dai recenti, terminazione del sistema per memoria, crash, restrizioni dell'OEM o del risparmio energetico"
+    causal_chain: "Android: processo terminato → runtime: nessun collegamento e nessuna scadenza → Core: non in esecuzione → nessun allarme finché il processo non riparte"
+    consequence: "Nessun allarme durante l'intervallo non osservabile"
+    severity: CATASTROPHIC
+    detectability: "Nulla durante l'intervallo, perché nessun codice è in esecuzione; al ripristino l'intervallo si registra con la causa (ApplicationExitInfo)"
+    uncertainty: "Frequenza dei kill e comportamento dei killer OEM non misurati; dopo un arresto forzato il processo non riparte senza un'azione dell'utente"
+    mitigation:
+      - "Ripristino nei limiti consentiti da Android; RecoveryGap con la causa al successivo avvio"
+      - "Incidenti e outbox persistiti e riarmati al ripristino (INV-009, INV-012)"
+      - "Una terminazione voluta dall'utente non disattiva il monitoraggio: alla ripartenza riprende con un avviso (AND-016)"
+      - "Limiti dichiarati nell'interfaccia; nessuna dichiarazione di protezione continua"
+    requirements: [INV-009, INV-012, AND-006, AND-016, AND-020, ENG-003]
+    verification_tests: [OBS-T13, OBS-T32, OBS-T48, ALM-T15, ALM-T16, ALM-T41, ALM-T42, ENG-T01, ENG-T07, AND-T02, AND-T03, AND-T09, AND-T18, AND-T22, AND-T34, AND-T35, AND-T37, ALM-T56]
+    validation: [VAL-04, VAL-27, VAL-28, VAL-29, VAL-30]
+    residual_risk: "Strutturale: con il processo arrestato nessun software può dare l'allarme; va dichiarato all'utente"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-05
+    scenario: "Notifiche, Non disturbare o volume impediscono la percezione"
+    trigger: "POST_NOTIFICATIONS negato, canale critico disattivato, Non disturbare, modalità silenziosa, volume dello stream allarme al minimo, restrizioni dell'audio in background (Android 17)"
+    causal_chain: "Core: intento ALERT → runtime: consegna bloccata o non udibile → percezione umana: allarme non notato"
+    consequence: "Allarme non percepito"
+    severity: CATASTROPHIC
+    detectability: "Media: i blocchi delle notifiche sono rilevabili (BLOCKED, ALERT_PATH_BLOCKED); volume effettivo e percezione no"
+    uncertainty: "Percepibilità reale dentro e fuori dall'auto non misurata; comportamento OEM di Non disturbare"
+    mitigation:
+      - "Prontezza con blocchi e azioni correttive prima della sessione"
+      - "Ricevuta BLOCKED registrata; incidente ALERT_PATH_COMPROMISED, senza ricorsione"
+      - "Audio con USAGE_ALARM dal servizio; l'intensità è il guadagno del player entro il volume dello stream, mai una modifica del volume di sistema"
+      - "Test d'avviso eseguito dal servizio a schermo spento (H-33)"
+    requirements: [ALM-006, ALM-010, ALM-014, AND-005, AND-007, AND-009, AND-012, ALM-020]
+    verification_tests: [ALM-T13, ALM-T14, ALM-T47, ALM-T50, ENG-T19, AND-T06, AND-T07, AND-T08, AND-T21, AND-T26, ALM-T51, ALM-T57, ALM-T58, ENG-T21]
+    validation: [VAL-05, VAL-31, VAL-32, VAL-33]
+    residual_risk: "Volume e attenzione dell'utente restano fuori dal controllo del software"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-06
+    scenario: "Batteria del dispositivo esaurita"
+    trigger: "Batteria del sensore scarica o esaurita, livello non leggibile, batteria non sostituibile a fine vita"
+    causal_chain: "Hardware: tensione insufficiente → BLE: letture assenti o errate, oppure collegamento perso → Core: DEVICE_BATTERY_LOW se il livello è leggibile; in sessione, perdita del collegamento"
+    consequence: "Dati assenti o errati; perdita del monitoraggio"
+    severity: CATASTROPHIC
+    detectability: "Media se il profilo espone il livello; bassa se non lo espone o se le letture diventano errate prima dell'avviso"
+    uncertainty: "Comportamento dei sensori a bassa tensione non documentato; soglia di BATTERY_LOW per profilo non nota"
+    mitigation:
+      - "DEVICE_BATTERY_LOW anche fuori sessione, con un solo incidente per dispositivo"
+      - "Batteria esaurita in sessione: POSSIBLE_SEPARATION CRITICAL (SAF-007)"
+      - "Prove con batterie nuove, scariche e sostituite (RFC-006 §8.2)"
+      - "Impossibilità dichiarata se il profilo non espone il livello"
+    requirements: [SAF-007, REG-05]
+    verification_tests: [CAP-03, OBS-T04, ALM-T02, ALM-T20, ALM-T46]
+    validation: [VAL-06]
+    residual_risk: "Letture errate a bassa tensione non rilevabili se il profilo non espone la tensione"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-07
+    scenario: "Eventi duplicati o fuori ordine"
+    trigger: "Ritrasmissioni, buffer dell'adattatore, riconnessioni, riavvio del sensore con nuova epoca, sequenza assente"
+    causal_chain: "BLE o adattatore: evento vecchio o ripetuto → Core: se accettato come nuovo, sovrascrive uno stato più recente → risoluzione impropria o riduzione del rischio"
+    consequence: "Risoluzione impropria"
+    severity: CATASTROPHIC
+    detectability: "Bassa durante l'uso; visibile nell'audit con il RejectReason"
+    uncertainty: "Garanzie di ordinamento (OrderingGuarantee) dei profili reali non ancora provate"
+    mitigation:
+      - "Ordinamento per epoca e sequenza solo con DEVICE_SEQUENCE; epoche ritirate"
+      - "Un'osservazione vecchia o non ordinabile non riduce il rischio (INV-004)"
+      - "Istante di ricezione assegnato dal Core (DEV-007)"
+    requirements: [INV-004, OBS-003, DEV-007]
+    verification_tests: [CAP-04, CAP-05, CAP-15, CAP-21, OBS-T09, OBS-T10, OBS-T11, OBS-T20, OBS-T40, OBS-T41, ENG-T05]
+    validation: [VAL-07]
+    residual_risk: "I profili con ordinamento UNVERIFIED non possono ridurre il rischio: più falsi allarmi, nessuna riduzione impropria"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-08
+    scenario: "Un riavvio ripristina un vecchio stato rassicurante"
+    trigger: "Riavvio del telefono o del processo dopo un EMPTY_OBSERVED, oppure con una sessione aperta"
+    causal_chain: "Persistenza: record di un boot precedente → Core: se trattato come corrente, EMPTY_OBSERVED senza evidenza attuale → nessuna sessione con bambino a bordo"
+    consequence: "Falsa rassicurazione"
+    severity: CATASTROPHIC
+    detectability: "Bassa per l'utente; verificabile con prove di riavvio"
+    uncertainty: "Nessuna rilevante: dipende solo dal Core"
+    mitigation:
+      - "I record di boot precedenti sono sempre storici (OBS-002, DEV-005)"
+      - "EMPTY_OBSERVED solo con un record corrente; mai ripristinato dalla persistenza (OBS-006)"
+    requirements: [OBS-002, OBS-006, DEV-005, AND-006]
+    verification_tests: [CAP-06, OBS-T12, OBS-T31, OBS-T32, AND-T10, AND-T39]
+    validation: [VAL-08]
+    residual_risk: "Basso se i test passano"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-09
+    scenario: "La riconnessione chiude un allarme critico"
+    trigger: "Il telefono torna nel raggio, il sensore si riconnette, il processo riparte"
+    causal_chain: "BLE: LinkChanged(CONNECTED) → Core: se trattato come risoluzione, incidente RESOLVED senza controllo → rischio nascosto"
+    consequence: "Rischio nascosto"
+    severity: CATASTROPHIC
+    detectability: "Media: visibile nello storico degli incidenti"
+    uncertainty: "Uno stato letto alla connessione può essere un valore in cache: connectSampleFresh non ancora provato per alcun profilo"
+    mitigation:
+      - "INV-009: riconnessione, riavvio e ripristino non risolvono incidenti CRITICAL o EMERGENCY"
+      - "Al massimo RESOLUTION_PENDING con una lettura positiva fresca; connectSampleFresh provato al G0"
+      - "L'attestazione dell'utente è l'unica chiusura senza evidenza (ALM-015)"
+    requirements: [INV-009, ALM-003, ALM-015]
+    verification_tests: [CAP-12, OBS-T07, OBS-T08, OBS-T42, ALM-T07, ALM-T28, ALM-T36, ALM-T44, AND-T12, OBS-T50, ALM-T55]
+    validation: [VAL-09]
+    residual_risk: "Basso se i test passano"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-10
+    scenario: "Escalation remota fallita o duplicata"
+    trigger: "Rete assente, provider in timeout, esito incerto, crash durante l'invio"
+    causal_chain: "Core: intento su REMOTE_MESSAGE → runtime e provider: esito incerto → reinvio cieco oppure nessun invio"
+    consequence: "Nessun aiuto, oppure contatti confusi da messaggi duplicati"
+    severity: MAJOR
+    detectability: "Media: ricevute UNKNOWN e FAILED registrate"
+    uncertainty: "Funzione fuori dalla 0.x: nessun provider scelto"
+    mitigation:
+      - "Outbox idempotente per chiave; ricevute; nessun reinvio cieco"
+      - "Contatti remoti fuori dalla 0.x (ALM-008)"
+    requirements: [ALM-005, ALM-006, ALM-008, ENG-004]
+    verification_tests: [ALM-T10, ALM-T12, ALM-T21, ALM-T22]
+    validation: [VAL-10]
+    residual_risk: "Da valutare quando la funzione esce dal feature gate (REG-06)"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-11
+    scenario: "Evento attribuito al seggiolino sbagliato"
+    trigger: "Più seggiolini, anche dello stesso modello; eventi interlacciati; identificativi confusi"
+    causal_chain: "Runtime o adattatore: DeviceId errato → Core: sessione o incidente sul dispositivo sbagliato → mancato allarme per il seggiolino occupato"
+    consequence: "Mancato allarme mirato"
+    severity: CATASTROPHIC
+    detectability: "Bassa durante l'uso"
+    uncertainty: "Nessuna rilevante nel Core"
+    mitigation:
+      - "Isolamento per DeviceId e sessione (OBS-009)"
+      - "Associazione confermata con un cambio di stato di prova (H-22)"
+    requirements: [OBS-009]
+    verification_tests: [CAP-09, OBS-T15, ALM-T17, AND-T13, AND-T14, OBS-T56]
+    validation: [VAL-11]
+    residual_risk: "Basso nel Core; l'associazione corretta resta affidata all'utente (H-22)"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-12
+    scenario: "Un aggiornamento del firmware cambia il protocollo"
+    trigger: "Aggiornamento del firmware del sensore tramite l'app del produttore"
+    causal_chain: "Hardware: nuovo formato → adattatore: decodifica errata ma plausibile → Core: osservazioni errate, anche di assenza"
+    consequence: "Interpretazione errata, incluso un NO_LOAD errato"
+    severity: CATASTROPHIC
+    detectability: "Media se il firmware è identificabile; bassa se il formato cambia senza cambio di versione"
+    uncertainty: "Metodo di identificazione del firmware non noto per i profili attuali"
+    mitigation:
+      - "Profili per versione di firmware; firmware letto a ogni connessione"
+      - "Firmware non riconosciuto senza sessione: RESEARCH_ONLY, nessuna sessione"
+      - "Firmware non riconosciuto durante una sessione: FIRMWARE_UNSUPPORTED, la sessione resta aperta e la perdita del collegamento resta pericolosa (INV-008)"
+      - "Payload non decodificabile scartato, mai convertito in assenza"
+    requirements: [DEV-006, DEV-011, INV-008]
+    verification_tests: [CAP-10, CAP-17, OBS-T19, OBS-T44, AND-T19]
+    validation: [VAL-12]
+    residual_risk: "Un cambio di formato senza cambio di versione non è rilevabile: servono casi negativi e controlli di plausibilità"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-13
+    scenario: "App originale e Nido connesse allo stesso dispositivo"
+    trigger: "Nido collegata a un dispositivo che svolge la funzione antiabbandono reale con l'app del produttore"
+    causal_chain: "BLE: il dispositivo accetta una sola centrale → l'app del produttore non si connette → il sistema del produttore non dà l'allarme; oppure le connessioni si alternano → monitoraggio intermittente di Nido"
+    consequence: "Mancato allarme del sistema del produttore, oppure monitoraggio intermittente di Nido"
+    severity: CATASTROPHIC
+    detectability: "Bassa: l'app del produttore può non segnalare di essere scollegata"
+    uncertainty: "maxConcurrentCentrals non misurato per alcun profilo; quasi tutti i produttori dichiarano un solo telefono connesso (MR-001 §5)"
+    mitigation:
+      - "Mai su un dispositivo in uso reale; eccezione solo da L3, nell'ambito validato e con coesistenza provata (AND-013, RFC-006 §2.2)"
+      - "Prova di coesistenza al gate G0; maxConcurrentCentrals nel profilo"
+      - "Avviso in configurazione"
+    requirements: [AND-013]
+    verification_tests: [AND-T27]
+    validation: [VAL-13]
+    residual_risk: "Alto finché la coesistenza non è provata: per questo l'uso è limitato al banco di prova"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-14
+    scenario: "Telefono lasciato in auto, scarico o spento"
+    trigger: "Telefono dimenticato in auto, batteria del telefono esaurita, telefono spento o in modalità aereo"
+    causal_chain: "Telefono: nessun allontanamento rilevabile oppure nessuna esecuzione → nessun allarme"
+    consequence: "Il conducente non riceve l'allarme"
+    severity: CATASTROPHIC
+    detectability: "Nulla con il telefono spento; con la batteria del telefono bassa un avviso in sessione è possibile"
+    uncertainty: "Nessuna: è un limite strutturale dell'architettura telefono più sensore"
+    mitigation:
+      - "Limite strutturale dichiarato all'utente"
+      - "Avviso di batteria del telefono bassa durante una sessione su nido.warning (RFC-005 §8, REG-05)"
+      - "Ricevitore indipendente dal telefono come alternativa architetturale"
+    requirements: [REG-05]
+    verification_tests: [AND-T20, AND-T41]
+    validation: [VAL-14]
+    residual_risk: "Strutturale e non mitigabile dal software"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-15
+    scenario: "Allarmi frequenti inducono a disattivare il sistema"
+    trigger: "Falsi allarmi a fine viaggio, collegamento intermittente, avvisi fuori sessione, ripetizioni"
+    causal_chain: "Core: incidenti frequenti senza rischio reale → utente: disattiva il monitoraggio o ignora gli allarmi → mancato allarme in un caso reale"
+    consequence: "Riduzione dell'uso; allarmi ignorati"
+    severity: MAJOR
+    detectability: "Media: FalseAlarmRate misurabile per profilo"
+    uncertainty: "Tolleranza degli utenti non nota; FalseAlarmRate non misurato"
+    mitigation:
+      - "Fuori sessione si aprono solo HARDWARE_ALARM e DEVICE_BATTERY_LOW"
+      - "Deduplica senza soppressione dei rischi; WARNING come notifica persistente senza ripetizioni"
+      - "Grazia G e recoveryGraceMs; isteresi di fine sessione"
+      - "Snooze fuori dalla 0.x; prove di usabilità"
+    requirements: [ALM-005, ALM-009, ALM-019, OBS-017]
+    verification_tests: [OBS-T25, OBS-T43, OBS-T48, ALM-T03, ALM-T09, ALM-T34, ALM-T45, ALM-T46, ALM-T40, ALM-T53]
+    validation: [VAL-15]
+    residual_risk: "Da valutare con prove di usabilità (G3)"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-16
+    scenario: "Messaggio remoto con posizione errata"
+    trigger: "Posizione assente, vecchia o imprecisa al momento dell'invio"
+    causal_chain: "Telefono: posizione non aggiornata → messaggio remoto → i contatti intervengono nel luogo sbagliato"
+    consequence: "Intervento nel luogo sbagliato"
+    severity: MAJOR
+    detectability: "Bassa per chi riceve il messaggio"
+    uncertainty: "Funzione fuori dalla 0.x"
+    mitigation:
+      - "Fuori dalla 0.x (ALM-008)"
+      - "Se introdotta: qualità ed età della posizione nel messaggio, mai una posizione presentata come certa"
+    requirements: [ALM-008]
+    verification_tests: ["da definire"]
+    validation: [VAL-16]
+    residual_risk: "Da valutare quando la funzione esce dal feature gate (REG-06)"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-17
+    scenario: "Un accessorio altera il seggiolino"
+    trigger: "Cuscino o clip installati in modo non previsto dal produttore del dispositivo o del seggiolino"
+    causal_chain: "Installazione: modifica della seduta o delle cinture → in caso di urto la ritenuta non funziona come omologata"
+    consequence: "Compromissione della ritenuta"
+    severity: CATASTROPHIC
+    detectability: "Bassa per l'utente"
+    uncertainty: "Compatibilità fisica dichiarata solo dai produttori"
+    mitigation:
+      - "Solo installazioni del produttore del dispositivo, sui seggiolini da lui indicati"
+      - "Nido non introduce hardware né modifiche fisiche (RFC-006 §8.2)"
+    requirements: [REG-07]
+    verification_tests: ["da definire"]
+    validation: [VAL-17]
+    residual_risk: "Fuori dal controllo del software; resta responsabilità del produttore e dell'utente"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-18
+    scenario: "Sensore event-driven: stato non ottenibile dopo la connessione o freschezza presunta"
+    trigger: "Profilo ON_CHANGE senza lettura alla connessione; valore in cache alla connessione; heartbeat assente"
+    causal_chain: "BLE: nessuno stato dopo la connessione, oppure stato vecchio → Core: presenza mai osservata, oppure considerata fresca a torto"
+    consequence: "Presenza mai rilevata, oppure considerata fresca a torto"
+    severity: CATASTROPHIC
+    detectability: "Media: SYNC_PENDING e OBSERVATION_STALE visibili; un valore in cache non lo è"
+    uncertainty: "UpdateMode, StateOnConnect e connectSampleFresh non ancora provati per alcun profilo"
+    mitigation:
+      - "DEV-008: profilo idoneo solo se lo stato si ottiene dopo ogni connessione"
+      - "UpdateMode, StateOnConnect e connectSampleFresh provati al G0"
+      - "Vitalità del collegamento in sessione per i profili ON_CHANGE (AND-017)"
+    requirements: [DEV-008, DEV-012, OBS-001, AND-017]
+    verification_tests: [CAP-13, OBS-T06, OBS-T29, OBS-T30, OBS-T42, ENG-T11, AND-T31, OBS-T50]
+    validation: [VAL-18]
+    residual_risk: "Da valutare per profilo al G0"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-19
+    scenario: "Clip aperta ma bambino lasciato sul seggiolino"
+    trigger: "Clip aperta (per esempio cinture slacciate) senza togliere il bambino"
+    causal_chain: "Hardware: clip OPEN → Core: SESSION_ENDED_RESTRAINT_OPEN → nessun allarme all'allontanamento"
+    consequence: "Nessun allarme dopo la fine della sessione"
+    severity: CATASTROPHIC
+    detectability: "Nulla: il profilo clip non osserva la presenza"
+    uncertainty: "Frequenza dello scenario non nota"
+    mitigation:
+      - "Limite del profilo clip dichiarato in configurazione e nell'interfaccia"
+      - "Gli incidenti già aperti si chiudono solo con evidenza o attestazione; l'attestazione vale per tutti gli incidenti del dispositivo, di qualunque sessione"
+    requirements: [INV-010, ALM-015, ALM-018]
+    verification_tests: [OBS-T23, ALM-T24, ALM-T30, ALM-T38]
+    validation: [VAL-19]
+    residual_risk: "Strutturale per il profilo clip: va dichiarato"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-20
+    scenario: "Scadenze ritardate dalla sospensione della CPU a schermo spento"
+    trigger: "Telefono in standby o in Doze durante la grazia, la sincronizzazione o un incidente"
+    causal_chain: "Android: CPU sospesa → runtime: Tick in ritardo → Core: transizione e allarme in ritardo"
+    consequence: "Allarme tardivo"
+    severity: MAJOR
+    detectability: "Media: DeadlineLateness misurabile"
+    uncertainty: "Limiti degli allarmi esatti in Doze non concordi tra le fonti: intervallo da misurare (RFC-005 §8.1)"
+    mitigation:
+      - "Wake lock limitato alle finestre critiche (AND-011)"
+      - "Un Tick scaduto si elabora prima di qualunque altro input (ENG-011)"
+      - "Le scadenze si rivalutano con il now effettivo (ALM-012)"
+    requirements: [ALM-012, AND-004, AND-011, ENG-005, ENG-011]
+    verification_tests: [ENG-T04, ENG-T12, AND-T22, AND-T25, AND-T30, ENG-T20]
+    validation: [VAL-20]
+    residual_risk: "Ritardo residuo da misurare; soglia di accettazione da fissare al G3"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-21
+    scenario: "Disconnessione rilevata in ritardo (supervision timeout BLE)"
+    trigger: "Supervision timeout lungo, scelto dalla periferica o dall'OEM"
+    causal_chain: "BLE: la caduta si rileva un supervision timeout dopo l'ultimo pacchetto → runtime: LinkChanged in ritardo → Core: grazia e allarme spostati in avanti"
+    consequence: "Allarme tardivo"
+    severity: MAJOR
+    detectability: "Media: LinkLossDetectionLatency misurabile per profilo e telefono"
+    uncertainty: "Valore effettivo per profilo e telefono non misurato; in AOSP il predefinito è 5 s, ma OEM e periferiche possono cambiarlo"
+    mitigation:
+      - "Misura per profilo e telefono; parametri di connessione documentati nel profilo"
+      - "Latenza di NO_LOAD alla rimozione misurata al G0 rispetto a supervision timeout più G"
+    requirements: [AND-010]
+    verification_tests: [AND-T29]
+    validation: [VAL-21]
+    residual_risk: "Da misurare; dipende da hardware e OEM"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-22
+    scenario: "Associazione al dispositivo sbagliato, per esempio il seggiolino di un'altra auto"
+    trigger: "Più dispositivi dello stesso modello in prossimità durante l'associazione"
+    causal_chain: "Configurazione: dispositivo errato associato → Core: monitoraggio del seggiolino sbagliato → nessun allarme per quello occupato"
+    consequence: "Monitoraggio del seggiolino errato e mancato allarme"
+    severity: CATASTROPHIC
+    detectability: "Bassa dopo la configurazione"
+    uncertainty: "Nessuna rilevante"
+    mitigation:
+      - "Associazione confermata dall'utente con un cambio di stato di prova (carico posato o clip chiusa)"
+    requirements: ["da definire"]
+    references: ["RFC-005 §6.2"]
+    verification_tests: ["da definire"]
+    validation: [VAL-22]
+    residual_risk: "Basso con la prova di cambio di stato"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-23
+    scenario: "Attestazione impropria dell'utente"
+    trigger: "Conferma del controllo data per abitudine o per errore"
+    causal_chain: "Utente: ConfirmPhysicalCheck senza controllo → Core: sessione chiusa o incidente risolto → nessun allarme successivo"
+    consequence: "Sessione chiusa o incidente risolto con il bambino a bordo"
+    severity: CATASTROPHIC
+    detectability: "Bassa; resta nell'audit"
+    uncertainty: "Comportamento reale degli utenti non misurato"
+    mitigation:
+      - "Azione distinta dalla presa visione, in due passi (ALM-015)"
+      - "Non chiude la sessione con un'evidenza positiva corrente"
+      - "Registrata nell'audit"
+      - "L'ingresso in RESOLUTION_PENDING ferma audio e vibrazione: un suono continuo fino all'attestazione spingerebbe ad attestare per abitudine (RFC-004 §6)"
+    requirements: [ALM-015, INV-010, ENG-010]
+    verification_tests: [OBS-T27, OBS-T28, ALM-T28, ALM-T30, ALM-T45, ENG-T06, ENG-T16]
+    validation: [VAL-23]
+    residual_risk: "Non eliminabile: dipende dall'utente"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-24
+    scenario: "Persistenza non disponibile: commit fallito"
+    trigger: "Spazio esaurito, errore di I/O, database bloccato durante l'elaborazione di un input"
+    causal_chain: "Persistenza: commit fallito → engine: stato non salvato → se non gestito, nessun effetto oppure stato perso al crash successivo"
+    consequence: "Allarme non eseguito o incidenti non ripristinati dopo un crash"
+    severity: CATASTROPHIC
+    detectability: "Alta per il software (eccezione del commit); da segnalare all'utente"
+    uncertainty: "Frequenza su telefoni reali non nota"
+    mitigation:
+      - "ENG-006: allarme locale critico eseguito anche senza commit"
+      - "Stato in memoria conservato, commit ritentato a ogni input; persistenceDegraded nello snapshot (ENG-013)"
+      - "Monitoraggio compromesso segnalato all'utente"
+    requirements: [ENG-003, ENG-006, ENG-013]
+    verification_tests: [ENG-T02, ENG-T03, ENG-T15]
+    validation: [VAL-24]
+    residual_risk: "Un crash mentre la persistenza è degradata perde lo stato: vedi H-30"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-25
+    scenario: "Collegamento bloccato su CONNECTED"
+    trigger: "Bluetooth spento o stack Bluetooth riavviato senza callback GATT; profilo ON_CHANGE senza traffico per lungo tempo"
+    causal_chain: "Android: nessun onConnectionStateChange → runtime: nessun LinkChanged(DISCONNECTED) → Core: l'ultimo record ON_CHANGE resta CURRENT → MONITORING su una connessione che non esiste → nessun POSSIBLE_SEPARATION all'allontanamento"
+    consequence: "Mancato allarme"
+    severity: CATASTROPHIC
+    detectability: "Bassa: lo stato mostrato resta MONITORING"
+    uncertainty: "Comportamento noto solo dall'implementazione AOSP, non dal reference; variazioni OEM non misurate"
+    mitigation:
+      - "ACTION_STATE_CHANGED → ConditionsChanged con RADIO_OFF e LinkChanged(DISCONNECTED, RADIO_OFF) per ogni dispositivo (AND-018); riavvio dello stack senza broadcast → caduta rilevata dalla prova di vitalità o dal fallimento GATT, con causa TIMEOUT (AND-017, RFC-005 §7.4)"
+      - "Nel Core, RADIO_OFF o TRANSPORT_PERMISSION_MISSING forzano il collegamento a non connesso"
+      - "Vitalità del collegamento in sessione per i profili ON_CHANGE (AND-017)"
+    requirements: [AND-017, AND-018]
+    verification_tests: [OBS-T46, AND-T31, OBS-T54]
+    validation: [VAL-34]
+    residual_risk: "Da valutare dopo le misure su più OEM"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-26
+    scenario: "Collegamento intermittente che azzera grazia e sincronizzazione"
+    trigger: "Telefono al limite della portata, interferenze, tentativi di connessione falliti, eventi di collegamento duplicati"
+    causal_chain: "BLE: alternanza di CONNECTED e DISCONNECTED → Core: se ogni evento riparte da zero, grazia e sincronizzazione non scadono mai → nessuna escalation"
+    consequence: "Allarme mai emesso o molto tardivo"
+    severity: CATASTROPHIC
+    detectability: "Bassa: stato ATTENTION_REQUIRED con soli motivi transitori"
+    uncertainty: "Frequenza degli eventi al limite della portata non misurata"
+    mitigation:
+      - "connectionId monotono per dispositivo; eventi obsoleti rifiutati; stesso stato sulla stessa connessione idempotente"
+      - "notConnectedSince solo nel passaggio da CONNECTED a non connesso; connectedSince solo nel passaggio a CONNECTED"
+      - "Oltre G + syncTimeoutMs senza evidenza corrente i motivi transitori cessano"
+    requirements: [SAF-007, DEV-013, OBS-014, OBS-015]
+    verification_tests: [OBS-T36, OBS-T37, OBS-T38, OBS-T53, OBS-T55]
+    validation: [VAL-35]
+    residual_risk: "Da valutare dopo le misure al limite della portata"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-27
+    scenario: "Audio condiviso fermato dalla presa visione di un altro incidente"
+    trigger: "Due incidenti con audio continuo nello stesso momento (due seggiolini, oppure due famiglie di rischio)"
+    causal_chain: "Core: presa visione o ALERT_STOP su un incidente → runtime: ferma la riproduzione comune → l'altro incidente resta senza suono"
+    consequence: "Allarme acustico perso per un incidente ancora attivo"
+    severity: CATASTROPHIC
+    detectability: "Bassa per l'utente"
+    uncertainty: "Nessuna: dipende dall'implementazione"
+    mitigation:
+      - "Audio e vibrazione con conteggio dei riferimenti per incidente; ALERT_STOP ferma solo il contributo dell'incidente"
+    requirements: [ALM-016, ALM-017, INV-012, ALM-021]
+    verification_tests: [ALM-T17, ALM-T43, ALM-T52]
+    validation: [VAL-36]
+    residual_risk: "Basso se i test passano"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-28
+    scenario: "La rilettura dopo una riconnessione viene scartata come duplicato"
+    trigger: "Alla riconnessione il sensore ripete lo stato invariato con la stessa epoca e sequenza (DEV-008)"
+    causal_chain: "BLE: stessa osservazione su una connessione nuova → Core: rifiutata come duplicata → nessuna lettura fresca → EMERGENCY accanto al bambino, oppure nessuna nuova sessione"
+    consequence: "Escalation impropria, oppure sessione non avviata e mancato allarme successivo"
+    severity: CATASTROPHIC
+    detectability: "Media: visibile nell'audit come duplicato"
+    uncertainty: "Comportamento dei sensori reali alla riconnessione non noto"
+    mitigation:
+      - "Deduplica limitata alla stessa connessione; su una connessione nuova la stessa coppia epoca e sequenza è un rinnovo accettato"
+      - "dedupKey unica per emissione, non per contenuto"
+    requirements: [DEV-008]
+    references: ["RFC-003 §5.1"]
+    verification_tests: [OBS-T07, OBS-T39, OBS-T41]
+    validation: [VAL-37]
+    residual_risk: "Basso se i test passano"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-29
+    scenario: "Un NO_LOAD spurio chiude la sessione"
+    trigger: "Bambino che si muove o si solleva, carico spostato sul bordo, lettura instabile del sensore"
+    causal_chain: "Hardware: un campione NO_LOAD transitorio → Core: SESSION_ENDED_EMPTY → nessun allarme all'allontanamento successivo"
+    consequence: "Mancato allarme"
+    severity: CATASTROPHIC
+    detectability: "Bassa: la fine sessione sembra normale"
+    uncertainty: "Durata dei NO_LOAD transitori per profilo non misurata; il valore di sessionEndConfirmMs vale solo per la simulazione"
+    mitigation:
+      - "Isteresi: la fine per evidenza richiede che l'evidenza resti corrente per sessionEndConfirmMs; motivo secondario SESSION_END_PENDING"
+      - "Durata dei NO_LOAD transitori misurata al G0"
+    requirements: [INV-010, OBS-017]
+    verification_tests: [OBS-T43]
+    validation: [VAL-38]
+    residual_risk: "Un NO_LOAD errato più lungo dell'isteresi ricade in H-01"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-30
+    scenario: "Stato persistito illeggibile all'avvio"
+    trigger: "Database corrotto, migrazione fallita, schema incompatibile dopo un aggiornamento"
+    causal_chain: "Persistenza: LoadResult.Unreadable → Core: sessioni e incidenti critici persi → al più un WARNING"
+    consequence: "Incidenti non ripristinati e sessione persa con il bambino a bordo"
+    severity: CATASTROPHIC
+    detectability: "Alta per il software; da mostrare all'utente con la causa"
+    uncertainty: "Frequenza su telefoni reali non nota"
+    mitigation:
+      - "Sessione presunta (origin STATE_LOSS) per ogni dispositivo abilitato: perdita del collegamento pericolosa oppure lettura fresca (ENG-014)"
+      - "Falsi allarmi possibili e dichiarati"
+    requirements: [INV-009, OBS-018, ENG-014]
+    verification_tests: [OBS-T49, ENG-T10, ENG-T14]
+    validation: [VAL-39]
+    residual_risk: "Falsi allarmi dopo una perdita di stato, accettati come prezzo della mitigazione"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-31
+    scenario: "La revoca di un permesso termina il processo"
+    trigger: "L'utente revoca dalle impostazioni il permesso Bluetooth o quello di allarme esatto durante una sessione"
+    causal_chain: "Android: revoca → processo terminato dal sistema → runtime: nessuna gestione possibile nel processo → nessun monitoraggio fino al ripristino, poi monitoraggio con il permesso mancante"
+    consequence: "Intervallo senza monitoraggio; al ripristino, monitoraggio degradato"
+    severity: CATASTROPHIC
+    detectability: "Al ripristino: causa REASON_PERMISSION_CHANGE registrata"
+    uncertainty: "La ripartenza automatica del processo dopo la revoca non è garantita"
+    mitigation:
+      - "Nessuna gestione nel processo: al ripristino si registra la causa"
+      - "Al ripristino, permesso mancante in sessione: WARNING, poi POSSIBLE_SEPARATION CRITICAL dopo localLossEscalationMs (H-03)"
+      - "Limite dichiarato all'utente (RFC-001 §6)"
+    requirements: [AND-005, AND-006]
+    verification_tests: [AND-T05, AND-T30, OBS-T53]
+    validation: [VAL-26]
+    residual_risk: "Strutturale finché il processo non riparte"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-32
+    scenario: "Telefono riavviato e non sbloccato, oppure app ibernata dal sistema"
+    trigger: "Riavvio notturno o per aggiornamento senza sblocco prima del viaggio; app mai aperta per mesi"
+    causal_chain: "Android: storage cifrato con le credenziali non disponibile, oppure app ibernata con permessi revocati → app non avviata o senza accesso allo stato → nessun monitoraggio"
+    consequence: "Nessun monitoraggio fino allo sblocco o all'apertura dell'app"
+    severity: CATASTROPHIC
+    detectability: "Nulla durante l'intervallo; registrabile al ripristino"
+    uncertainty: "Comportamento con directBootAware e con l'associazione CDM non verificato"
+    mitigation:
+      - "Limite dichiarato; soluzione da valutare nella milestone M5 (AND-021)"
+      - "Prova dell'app non aperta per mesi"
+    requirements: [AND-021]
+    verification_tests: [AND-T32, AND-T33]
+    validation: [VAL-40]
+    residual_risk: "Da valutare in M5"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-33
+    scenario: "Test d'avviso non rappresentativo"
+    trigger: "Test d'avviso eseguito con l'app in primo piano e lo schermo acceso"
+    causal_chain: "Runtime: in primo piano audio e notifiche funzionano → l'utente conclude che l'allarme funziona → in background l'audio è bloccato (restrizioni Android 17, audio focus) → allarme non udito"
+    consequence: "Falsa fiducia nel percorso d'avviso; allarme non percepito"
+    severity: CATASTROPHIC
+    detectability: "Bassa per l'utente"
+    uncertainty: "Differenze tra primo piano e background per OEM non misurate"
+    mitigation:
+      - "Test d'avviso eseguito dal servizio a schermo spento, con l'esito dell'audio focus registrato"
+    requirements: [AND-009, AND-012]
+    verification_tests: [AND-T21]
+    validation: [VAL-41]
+    residual_risk: "Da valutare dopo le prove su più OEM"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
