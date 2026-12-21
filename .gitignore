@@ -8,3 +8,6 @@ scaffolding/scratch/
 Thumbs.db
 .idea/
 .vscode/
+# documentazione / tool
+.venv/
+lychee/
