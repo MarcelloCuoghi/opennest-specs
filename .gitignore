@@ -1,0 +1,10 @@
+# sito generato
+/site/
+/.cache/
+# area effimera
+scaffolding/scratch/
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

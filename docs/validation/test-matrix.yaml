@@ -1,0 +1,21 @@
+# Matrice di test minima (RFC-006 §9)
+schema_version: 1
+tests:
+  - {id: VAL-01, hazard: H-01, scenario: "Pad comunica assenza erronea", expected: "Hazard identificato, non trattato come prova assoluta"}
+  - {id: VAL-02, hazard: H-02, scenario: "Clip chiusa", expected: "Non trasformata in presenza fisica certa"}
+  - {id: VAL-03, hazard: H-03, scenario: "Perdita BLE con ultima presenza positiva", expected: "Attenzione, mai SAFE"}
+  - {id: VAL-04, hazard: H-04, scenario: "App force-stop", expected: "Nessuna garanzia falsa; gap registrato al recupero"}
+  - {id: VAL-05, hazard: H-05, scenario: "Notifiche bloccate", expected: "BLOCKED, readiness degradata"}
+  - {id: VAL-06, hazard: H-06, scenario: "Batteria scarica", expected: "Warning se dato disponibile; fault esplicito"}
+  - {id: VAL-07, hazard: H-07, scenario: "Eventi duplicati/fuori ordine", expected: "Nessuna risoluzione impropria"}
+  - {id: VAL-08, hazard: H-08, scenario: "Reboot", expected: "Stato persistito non corrente"}
+  - {id: VAL-09, hazard: H-09, scenario: "Riconnessione", expected: "Nessuna chiusura automatica del rischio"}
+  - {id: VAL-10, hazard: H-10, scenario: "Provider remoto fallisce", expected: "Receipt corretto, niente duplicati ciechi"}
+  - {id: VAL-11, hazard: H-11, scenario: "Due seggiolini", expected: "Identità e allarmi isolati"}
+  - {id: VAL-12, hazard: H-12, scenario: "Firmware non riconosciuto", expected: "Adattatore degradato/unsupported"}
+  - {id: VAL-13, hazard: H-13, scenario: "App proprietaria concorrente", expected: "Limiti documentati e comportamento misurato"}
+  - {id: VAL-14, hazard: H-14, scenario: "Telefono scarico o dimenticato", expected: "Limite non mitigabile documentato"}
+  - {id: VAL-15, hazard: H-15, scenario: "Connessioni intermittenti ripetute", expected: "Deduplica senza perdita di rischio"}
+  - {id: VAL-16, hazard: H-16, scenario: "Geolocalizzazione assente/vecchia", expected: "Nessuna posizione spacciata per certa"}
+  - {id: VAL-17, hazard: H-17, scenario: "Installazione accessorio", expected: "Compatibilità fisica documentata"}
+  - {id: VAL-18, hazard: H-18, scenario: "Sensore solo event-driven", expected: "TTL coerente con protocollo validato"}

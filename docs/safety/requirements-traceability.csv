@@ -1,0 +1,10 @@
+id,source,requirement,evidence_required,gate,status,evidence_refs
+REG-01,Allegato A 1(a),Rilevare e segnalare abbandono,Test end-to-end su scenari reali,Release safety,OPEN,
+REG-02,Allegato A 1(b),Attivazione automatica,Test avvio viaggio/uso ripetuto,Release safety,OPEN,
+REG-03,Allegato A 1(c),Conferma attivazione,Verifica segnale percepibile,Release safety,OPEN,
+REG-04,Allegato A 1(d),Segnale tempestivo visivo+acustico o visivo+aptico,Misure di latenza e percepibilità,Release safety,OPEN,
+REG-05,Allegato A 1(f),Batteria scarica se applicabile,Test scarica/batteria guasta,Release safety,OPEN,
+REG-06,Allegato A 1(g),Comunicazione automatica eventuale,Se implementata test provider/consenso,Feature gate,OPEN,
+REG-07,Allegato A 2,Nessuna alterazione del sistema di ritenuta/veicolo,Documentazione del produttore e valutazione tecnica,Release safety,OPEN,
+REG-08,Dichiarazione di conformità,Responsabilità e ambito del fabbricante,Analisi legale dell'insieme hardware-software,Release safety,OPEN,
+REG-09,GPSR UE 2023/988 se applicabile,Sicurezza generale del prodotto,Valutazione ambito e dossier,Release safety,OPEN,

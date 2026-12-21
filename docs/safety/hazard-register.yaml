@@ -1,0 +1,22 @@
+# Hazard register (RFC-006 §5). Ogni voce resta OPEN finché mitigazione e test non sono verificati.
+# Campi da completare per hazard: severity, detectability, residual_risk, decision, reviewer (RFC-006 §4).
+schema_version: 1
+hazards:
+  - {id: H-01, scenario: "Bambino presente ma sensore comunica EMPTY", consequence: "Mancato allarme", mitigation: "Qualità evidenza, test carichi/posizionamento, fault detection", tests: [VAL-01], status: OPEN}
+  - {id: H-02, scenario: "Clip chiusa interpretata come presenza certa", consequence: "Stato fuorviante", mitigation: "Distinzione RESTRAINT_CLOSURE/SEAT_OCCUPANCY", tests: [VAL-02], status: OPEN}
+  - {id: H-03, scenario: "BLE perso durante presenza", consequence: "Mancata sorveglianza", mitigation: "Stato degradato, ultima presenza storica, warning", tests: [VAL-03], status: OPEN}
+  - {id: H-04, scenario: "Android termina app o FGS", consequence: "Nessun allarme", mitigation: "Recovery best-effort, diagnostica, limiti espliciti", tests: [VAL-04], status: OPEN}
+  - {id: H-05, scenario: "Notifiche/DND/volume impediscono percezione", consequence: "Allarme non percepito", mitigation: "Readiness e test avviso, tracciamento BLOCKED", tests: [VAL-05], status: OPEN}
+  - {id: H-06, scenario: "Batteria dispositivo esaurita", consequence: "Dati assenti o falsi", mitigation: "Warning, health monitor, impossibilità dichiarata", tests: [VAL-06], status: OPEN}
+  - {id: H-07, scenario: "Eventi duplicati/fuori ordine", consequence: "Risoluzione impropria", mitigation: "Sequenze, deduplica, timestamp monotono", tests: [VAL-07], status: OPEN}
+  - {id: H-08, scenario: "Reboot ripristina vecchio SAFE", consequence: "Falsa rassicurazione", mitigation: "Dati storici, nuova lettura obbligatoria", tests: [VAL-08], status: OPEN}
+  - {id: H-09, scenario: "Riconnessione chiude allarme critico", consequence: "Rischio nascosto", mitigation: "ACKNOWLEDGED != RESOLVED", tests: [VAL-09], status: OPEN}
+  - {id: H-10, scenario: "Escalation remota fallita o duplicata", consequence: "Nessun aiuto o confusione", mitigation: "Outbox idempotente, ricevute, retry prudente", tests: [VAL-10], status: OPEN}
+  - {id: H-11, scenario: "Due seggiolini, evento attribuito al dispositivo sbagliato", consequence: "Mancato allarme mirato", mitigation: "Isolamento per DeviceId e sessione", tests: [VAL-11], status: OPEN}
+  - {id: H-12, scenario: "Firmware aggiornato cambia protocollo", consequence: "Interpretazione errata", mitigation: "Version pinning e fail-closed adapter", tests: [VAL-12], status: OPEN}
+  - {id: H-13, scenario: "App originale e Nido competono per BLE", consequence: "Monitoraggio intermittente", mitigation: "Test multi-client e avviso incompatibilità", tests: [VAL-13], status: OPEN}
+  - {id: H-14, scenario: "Telefono lasciato in auto o scarico", consequence: "Conducente non riceve allarme", mitigation: "Documentare limite, considerare ricevitore indipendente", tests: [VAL-14], status: OPEN}
+  - {id: H-15, scenario: "Allarmi frequenti inducono disattivazione", consequence: "Riduzione uso del sistema", mitigation: "Deduplica senza soppressione rischi, usability test", tests: [VAL-15], status: OPEN}
+  - {id: H-16, scenario: "Messaggio remoto con posizione errata", consequence: "Intervento nel luogo sbagliato", mitigation: "Qualità/freschezza posizione, indicazione incertezza", tests: [VAL-16], status: OPEN}
+  - {id: H-17, scenario: "Modifica involontaria seggiolino con accessorio", consequence: "Compromissione ritenuta", mitigation: "Solo installazioni approvate e documentate", tests: [VAL-17], status: OPEN}
+  - {id: H-18, scenario: "Sensore event-driven senza heartbeat", consequence: "Presenza erroneamente considerata fresca", mitigation: "Semantica per adapter e test timeout", tests: [VAL-18], status: OPEN}

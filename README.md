@@ -1,0 +1,22 @@
+# opennest-specs
+
+Specifiche, ricerca e documentazione di progetto di **OpenNest / Nido**: RFC, safety, validazione e schede dei dispositivi.
+
+> Progetto sperimentale. Nessun documento di questo repo attesta conformità al D.M. 122/2019 o idoneità all'uso reale.
+
+## Contenuto
+
+| Percorso | Cosa contiene |
+|---|---|
+| [`docs/rfcs/`](docs/rfcs/) | RFC numerate (RFC-001…006) e processo di approvazione |
+| [`docs/adr/`](docs/adr/) | Architecture Decision Records, decisioni puntuali più piccole di una RFC |
+| [`docs/research/`](docs/research/) | Ricerche di mercato e studi preliminari |
+| [`docs/devices/`](docs/devices/) | Una scheda per dispositivo: capacità, livello di maturità L0–L4, evidenze |
+| [`docs/safety/`](docs/safety/) | Hazard register, tracciabilità normativa, gate di rilascio, incident response |
+| [`docs/validation/`](docs/validation/) | Matrice di test e risultati versionati |
+| `scaffolding/` | Area di lavoro AI/bozze, **non pubblicata** |
+| `tools/` | Script (link check, build del sito) |
+
+## Pubblicazione
+
+Solo `docs/` è destinata alla pubblicazione (sito statico, es. MkDocs Material: da decidere). `scaffolding/` resta nel repo ma fuori dal sito.
