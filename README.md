@@ -19,7 +19,7 @@ Specifiche, ricerca e documentazione di progetto di **OpenNest / Nido**: RFC, sa
 
 ## Pubblicazione
 
-Solo `docs/` è destinata alla pubblicazione (sito statico, es. MkDocs Material: da decidere). `scaffolding/` resta nel repo ma fuori dal sito.
+Solo `docs/` è destinata alla pubblicazione (sito statico generato con [Zensical](https://zensical.org/), configurazione in `zensical.toml`). `scaffolding/` resta nel repo ma fuori dal sito.
 
 ## Sito
 
