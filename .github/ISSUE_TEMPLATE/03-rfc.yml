@@ -1,0 +1,35 @@
+name: Proposta di RFC
+description: Proponi una nuova RFC o una modifica sostanziale a una esistente
+labels: ["type: idea", "area: rfc", "status: triage"]
+body:
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivazione
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposta in sintesi
+    validations:
+      required: true
+  - type: input
+    id: impacted
+    attributes:
+      label: RFC impattate
+      placeholder: "RFC-001, RFC-004"
+  - type: textarea
+    id: safety
+    attributes:
+      label: Impatto sulla sicurezza
+      description: La proposta cambia invarianti, valutazione del rischio o allarmi?
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Verifiche
+      options:
+        - label: Ho cercato tra le issue esistenti e non è un duplicato
+          required: true
+        - label: Il testo non contiene dati personali (nomi, posizione, numeri, MAC reali), segreti o materiale proprietario (APK, codice decompilato, catture grezze)
+          required: true
