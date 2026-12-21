@@ -4,7 +4,7 @@
 [project]
 site_name = "OpenNest"
 site_description = "Specifiche e documentazione di OpenNest / Nido"
-site_url = "https://MarcelloCuoghi.github.io/opennest-specs/"
+site_url = "https://marcellocuoghi.github.io/opennest-specs/"
 repo_url = "https://github.com/MarcelloCuoghi/opennest-specs"
 repo_name = "MarcelloCuoghi/opennest-specs"
 edit_uri = "edit/master/docs/"
