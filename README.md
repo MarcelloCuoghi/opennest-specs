@@ -23,7 +23,7 @@ Solo `docs/` è destinata alla pubblicazione (sito statico generato con [Zensica
 
 ## Sito
 
-La documentazione pubblicata è su <https://MarcelloCuoghi.github.io/opennest-specs/>, aggiornata a ogni rilascio.
+La documentazione pubblicata è su <https://marcellocuoghi.github.io/opennest-specs/>, aggiornata a ogni rilascio.
 
 ## Contribuire
 
