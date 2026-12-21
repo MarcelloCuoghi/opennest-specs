@@ -7,7 +7,7 @@ Grazie per l'interesse! Questo documento spiega come proporre modifiche a **open
 - **Segnalare bug** e incoerenze, con il modulo *Bug* delle issue.
 - **Proporre idee** con il modulo *Idea o proposta*: prima si discute, poi si implementa.
 - **Migliorare la documentazione**: anche la correzione di una riga è utile.
-- **Fare test** su telefoni e dispositivi reali, documentando le condizioni (RFC-006).
+- **Fare test** su telefoni e dispositivi reali, documentando le condizioni (RFC-006 §8 e §10): solo con carichi rappresentativi, mai con un bambino e mai su un dispositivo usato come protezione reale (H-13, RFC-005 §4.4).
 - **Revisionare** PR e RFC aperte.
 
 Problemi di sicurezza o che possono causare un mancato allarme: **non** in issue pubbliche, vedi [SECURITY.md](SECURITY.md).
@@ -56,7 +56,7 @@ Messaggi di commit e titoli delle PR seguono [Conventional Commits](https://www.
 | `!` o footer `BREAKING CHANGE:` | modifica incompatibile | minor finché siamo in `0.x`, poi major |
 
 Scope suggeriti: rfc, adr, research, devices, safety, validation, site, ci, deps.
-Descrizione all'imperativo, minuscola, senza punto finale. Es. `fix(core-safety): non ripristinare SAFE dopo reboot`.
+Descrizione all'imperativo, minuscola, senza punto finale. Es. `docs(rfc-003): chiarire la validità delle osservazioni dopo la riconnessione`.
 
 ## Rilasci
 
@@ -69,7 +69,7 @@ Il CHANGELOG è generato automaticamente; i rilasci li decide il curatore. Vedi 
 - Le schede in `docs/devices/` riportano solo informazioni verificabili, con fonte. `?` significa *non verificato*, non *assente*.
 - Verifica il sito in locale: `pip install -r requirements-docs.txt && zensical serve`.
 - Mai dati personali né materiale proprietario (APK, codice decompilato, catture grezze).
-- Linguaggio pubblico: rispettare RFC-006 §11 (niente «omologata», «certificata», «garantita»).
+- Linguaggio pubblico: rispettare RFC-006 §11 (niente «omologata», «certificata», «sicura», «garantita», «funziona sempre in background», «sostituisce l'app del produttore»).
 
 ## Licenza dei contributi
 

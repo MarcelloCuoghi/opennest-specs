@@ -2,13 +2,13 @@
 
 Specifiche, ricerca e documentazione di progetto di **OpenNest / Nido**: RFC, safety, validazione e schede dei dispositivi.
 
-> Progetto sperimentale. Nessun documento di questo repo attesta conformità al D.M. 122/2019 o idoneità all'uso reale.
+> Progetto sperimentale. Nessun documento di questo repo attesta conformità al D.M. 122/2019 o idoneità all'uso reale. Nido non si usa come protezione antiabbandono, né da sola né in aggiunta al dispositivo del produttore, e mai con un bambino a bordo (RFC-006 §6).
 
 ## Contenuto
 
 | Percorso | Cosa contiene |
 |---|---|
-| [`docs/rfcs/`](docs/rfcs/) | RFC numerate (RFC-001…006) e processo di approvazione |
+| [`docs/rfcs/`](docs/rfcs/) | RFC numerate (RFC-001…007) e processo di approvazione |
 | [`docs/adr/`](docs/adr/) | Architecture Decision Records, decisioni puntuali più piccole di una RFC |
 | [`docs/research/`](docs/research/) | Ricerche di mercato e studi preliminari |
 | [`docs/devices/`](docs/devices/) | Una scheda per dispositivo: capacità, livello di maturità L0–L4, evidenze |
