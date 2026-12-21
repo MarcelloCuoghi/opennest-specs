@@ -20,3 +20,19 @@ Specifiche, ricerca e documentazione di progetto di **OpenNest / Nido**: RFC, sa
 ## Pubblicazione
 
 Solo `docs/` è destinata alla pubblicazione (sito statico, es. MkDocs Material: da decidere). `scaffolding/` resta nel repo ma fuori dal sito.
+
+## Sito
+
+La documentazione pubblicata è su <https://__GITHUB_OWNER__.github.io/opennest-specs/>, aggiornata a ogni rilascio.
+
+## Contribuire
+
+Segnalazioni, idee e contributi sono benvenuti: leggi [CONTRIBUTING.md](CONTRIBUTING.md) e il [Codice di condotta](CODE_OF_CONDUCT.md). Problemi di sicurezza o che possono causare un mancato allarme: **non** aprire una issue pubblica, segui [SECURITY.md](SECURITY.md).
+
+## Rilasci
+
+Versioni [SemVer](https://semver.org/lang/it/) `0.x`. Il [CHANGELOG](CHANGELOG.md) è generato automaticamente dai Conventional Commits; i rilasci li decide il curatore ([RELEASING.md](RELEASING.md)).
+
+## Licenza
+
+[CC-BY-4.0](LICENSE): puoi riusare e adattare i contenuti citando la fonte.
