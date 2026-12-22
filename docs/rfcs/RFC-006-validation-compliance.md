@@ -337,6 +337,8 @@ L'assenza di telemetria richiede canali chiari per segnalazioni volontarie e dia
 
 Durante la prototipazione una persona può coprire più ruoli, ma la revisione indipendente è un gate prima di qualunque dichiarazione di idoneità all'uso reale.
 
+Nella serie 0.x il curatore (`MarcelloCuoghi`) è revisore di sicurezza: firma `decision` e conferma le gravità nel registro degli hazard (decisione del 2026-12-22). Non è indipendente dal progetto, quindi il G4 e ogni dichiarazione di idoneità all'uso reale richiedono comunque un revisore indipendente.
+
 ## 14. Criteri di completamento del prototipo 0.x
 
 - [ ] `core-api`, `core-safety`, `core-alarm`, `core-engine` implementati con i test CAP, OBS-T, ALM-T ed ENG-T verdi.
@@ -387,4 +389,4 @@ opennest-specs/docs/
 |---|---|---|
 | 0.1 | 2026-12-19 | Bozza iniziale. |
 | 0.2 | 2026-12-21 | Fonti normative riverificate: obbligo d'uso dell'art. 172 CdS, definizione dell'art. 1, art. 3 lett. b) completa, lettera e) dell'Allegato A, obblighi dell'art. 5, CRA e D.Lgs. 211/2026, GPSR senza attribuzioni non sostenute dal testo; link Normattiva sostituito. REG-10…13. H-13 riscritto, H-19…H-24. Livelli L0…L4 legati ai gate, nessuna prova con bambini. Nuove metriche di latenza. DoD del prototipo allineata a RFC-007. Include i rilievi della revisione indipendente: registro degli hazard come unica fonte, con catena causale, gravità, incertezza, requisiti, test e rischio residuo, e nuovi H-25…H-33; matrice VAL con precondizioni, passi, esito, accettazione e test collegati, VAL-03/04/05 divisi in VAL-25…VAL-33 e nuovi VAL-34…VAL-41; formato unico dei risultati per VAL e AND-T, con regole di privacy; checklist G0 con i campi di semantica e trasporto; eccezione di coesistenza solo da L3; etichette di maturità allineate a `MaturityLevel`; REG-05 esteso al telefono; liste di comunicazione completate; ruoli e criteri tradotti. Seconda verifica: rimandi di REG-02 e REG-04 completati. |
-| 0.2 | 2026-12-22 | Decisioni del curatore confermate; D-01 modificata: hazard H-34 (contesto di viaggio), VAL-42, REG-01 aggiornato. Resta in bozza fino a G0. |
+| 0.2 | 2026-12-22 | Decisioni del curatore confermate; D-01 modificata: hazard H-34 (contesto di viaggio), VAL-42, REG-01 aggiornato; curatore revisore di sicurezza per la 0.x (§13). Resta in bozza fino a G0. |

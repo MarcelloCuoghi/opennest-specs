@@ -23,4 +23,6 @@ Ogni fatto di una scheda ha la sua fonte, oppure è marcato «da verificare». L
 | [UnipolTech Qshino](unipoltech-qshino.md) | Cuscino con sensore di peso | P1 | L0 |
 | Digicom Tippy Pad | Cuscino di presenza | P1 | scheda da creare |
 
+Primo dispositivo per il gate G0: UnipolTech Qshino (decisione del curatore, 2026-12-22).
+
 Gli altri dispositivi di MR-001 si aggiungono quando parte la ricerca. Nome del file: `produttore-modello.md`.

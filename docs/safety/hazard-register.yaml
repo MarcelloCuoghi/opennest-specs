@@ -43,7 +43,7 @@ hazards:
     validation: [VAL-01, VAL-38]
     residual_risk: "Strutturale: un errore del sensore di qualità DIRECT non è rilevabile dal software; va dichiarato nei limiti del profilo"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-02
@@ -63,7 +63,7 @@ hazards:
     validation: [VAL-02]
     residual_risk: "Basso nel Core; dipende dai testi dell'interfaccia (RFC-005 §12)"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-03
@@ -86,7 +86,7 @@ hazards:
     validation: [VAL-03, VAL-25, VAL-26]
     residual_risk: "Prima dell'escalation un WARNING con causa locale può non essere percepito"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-04
@@ -107,7 +107,7 @@ hazards:
     validation: [VAL-04, VAL-27, VAL-28, VAL-29, VAL-30]
     residual_risk: "Strutturale: con il processo arrestato nessun software può dare l'allarme; va dichiarato all'utente"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-05
@@ -128,7 +128,7 @@ hazards:
     validation: [VAL-05, VAL-31, VAL-32, VAL-33]
     residual_risk: "Volume e attenzione dell'utente restano fuori dal controllo del software"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-06
@@ -149,7 +149,7 @@ hazards:
     validation: [VAL-06]
     residual_risk: "Letture errate a bassa tensione non rilevabili se il profilo non espone la tensione"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-07
@@ -169,7 +169,7 @@ hazards:
     validation: [VAL-07]
     residual_risk: "I profili con ordinamento UNVERIFIED non possono ridurre il rischio: più falsi allarmi, nessuna riduzione impropria"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-08
@@ -188,7 +188,7 @@ hazards:
     validation: [VAL-08]
     residual_risk: "Basso se i test passano"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-09
@@ -208,7 +208,7 @@ hazards:
     validation: [VAL-09]
     residual_risk: "Basso se i test passano"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-10
@@ -227,7 +227,7 @@ hazards:
     validation: [VAL-10]
     residual_risk: "Da valutare quando la funzione esce dal feature gate (REG-06)"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-11
@@ -246,7 +246,7 @@ hazards:
     validation: [VAL-11]
     residual_risk: "Basso nel Core; l'associazione corretta resta affidata all'utente (H-22)"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-12
@@ -267,7 +267,7 @@ hazards:
     validation: [VAL-12]
     residual_risk: "Un cambio di formato senza cambio di versione non è rilevabile: servono casi negativi e controlli di plausibilità"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-13
@@ -287,7 +287,7 @@ hazards:
     validation: [VAL-13]
     residual_risk: "Alto finché la coesistenza non è provata: per questo l'uso è limitato al banco di prova"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-14
@@ -307,7 +307,7 @@ hazards:
     validation: [VAL-14]
     residual_risk: "Strutturale e non mitigabile dal software"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-15
@@ -328,7 +328,7 @@ hazards:
     validation: [VAL-15]
     residual_risk: "Da valutare con prove di usabilità (G3)"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-16
@@ -347,7 +347,7 @@ hazards:
     validation: [VAL-16]
     residual_risk: "Da valutare quando la funzione esce dal feature gate (REG-06)"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-17
@@ -366,7 +366,7 @@ hazards:
     validation: [VAL-17]
     residual_risk: "Fuori dal controllo del software; resta responsabilità del produttore e dell'utente"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-18
@@ -386,7 +386,7 @@ hazards:
     validation: [VAL-18]
     residual_risk: "Da valutare per profilo al G0"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-19
@@ -405,7 +405,7 @@ hazards:
     validation: [VAL-19]
     residual_risk: "Strutturale per il profilo clip: va dichiarato"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-20
@@ -425,7 +425,7 @@ hazards:
     validation: [VAL-20]
     residual_risk: "Ritardo residuo da misurare; soglia di accettazione da fissare al G3"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-21
@@ -444,7 +444,7 @@ hazards:
     validation: [VAL-21]
     residual_risk: "Da misurare; dipende da hardware e OEM"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-22
@@ -463,7 +463,7 @@ hazards:
     validation: [VAL-22]
     residual_risk: "Basso con la prova di cambio di stato"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-23
@@ -484,7 +484,7 @@ hazards:
     validation: [VAL-23]
     residual_risk: "Non eliminabile: dipende dall'utente"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-24
@@ -504,7 +504,7 @@ hazards:
     validation: [VAL-24]
     residual_risk: "Un crash mentre la persistenza è degradata perde lo stato: vedi H-30"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-25
@@ -524,7 +524,7 @@ hazards:
     validation: [VAL-34]
     residual_risk: "Da valutare dopo le misure su più OEM"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-26
@@ -544,7 +544,7 @@ hazards:
     validation: [VAL-35]
     residual_risk: "Da valutare dopo le misure al limite della portata"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-27
@@ -562,7 +562,7 @@ hazards:
     validation: [VAL-36]
     residual_risk: "Basso se i test passano"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-28
@@ -582,7 +582,7 @@ hazards:
     validation: [VAL-37]
     residual_risk: "Basso se i test passano"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-29
@@ -601,7 +601,7 @@ hazards:
     validation: [VAL-38]
     residual_risk: "Un NO_LOAD errato più lungo dell'isteresi ricade in H-01"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-30
@@ -620,7 +620,7 @@ hazards:
     validation: [VAL-39]
     residual_risk: "Falsi allarmi dopo una perdita di stato, accettati come prezzo della mitigazione"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-31
@@ -640,7 +640,7 @@ hazards:
     validation: [VAL-26]
     residual_risk: "Strutturale finché il processo non riparte"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-32
@@ -659,7 +659,7 @@ hazards:
     validation: [VAL-40]
     residual_risk: "Da valutare in M5"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-33
@@ -677,7 +677,7 @@ hazards:
     validation: [VAL-41]
     residual_risk: "Da valutare dopo le prove su più OEM"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
 
   - id: H-34
@@ -699,5 +699,5 @@ hazards:
     validation: [VAL-42]
     residual_risk: "Ritardo dell'allarme critico all'arrivo pari al minimo tra la latenza del passaggio a piedi, vehicleStopToleranceMs e motionMaxAgeMs; un falso VEHICLE_MOVING riconfermato a ogni intervallo mentre l'adulto cammina prolunga il rinvio; da misurare in M2 (AND-T45) e valutare al G3"
     decision: PENDING
-    reviewer: UNASSIGNED
+    reviewer: MarcelloCuoghi
     status: OPEN
