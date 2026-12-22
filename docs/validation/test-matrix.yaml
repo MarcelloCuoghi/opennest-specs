@@ -1,21 +1,394 @@
-# Matrice di test minima (RFC-006 §9)
-schema_version: 1
+# Matrice di validazione (RFC-006 §9). Ogni VAL è una prova sul sistema integrato o sull'hardware;
+# i test unitari, di integrazione e strumentali delle RFC (related_tests) ne sono il prerequisito, non il sostituto.
+#
+# Campi:
+#   hazards        hazard coperti (docs/safety/hazard-register.yaml)
+#   scenario       situazione provata
+#   preconditions  stato di partenza; i parametri temporali usati sono quelli di simulazione e vanno riportati nel risultato
+#   steps          azioni della prova
+#   expected       esito atteso, con stati e motivi di RFC-003 e RFC-004
+#   acceptance     criterio di superamento; TBD-G3 = soglia da fissare prima della campagna (RFC-006 §7, G3)
+#   related_tests  test delle RFC che verificano la stessa mitigazione
+#
+# Regole comuni: solo carichi rappresentativi e manichini, mai bambini; mai su un dispositivo usato
+# come protezione reale (H-13); risultati in docs/validation/results/ con il formato di RFC-006 §10.
+# Nella divisione di VAL-03, VAL-04 e VAL-05 i nuovi scenari hanno ID in coda (VAL-25…VAL-33): nessun ID è rinumerato.
+schema_version: 2
 tests:
-  - {id: VAL-01, hazard: H-01, scenario: "Pad comunica assenza erronea", expected: "Hazard identificato, non trattato come prova assoluta"}
-  - {id: VAL-02, hazard: H-02, scenario: "Clip chiusa", expected: "Non trasformata in presenza fisica certa"}
-  - {id: VAL-03, hazard: H-03, scenario: "Perdita BLE con ultima presenza positiva", expected: "Attenzione, mai SAFE"}
-  - {id: VAL-04, hazard: H-04, scenario: "App force-stop", expected: "Nessuna garanzia falsa; gap registrato al recupero"}
-  - {id: VAL-05, hazard: H-05, scenario: "Notifiche bloccate", expected: "BLOCKED, readiness degradata"}
-  - {id: VAL-06, hazard: H-06, scenario: "Batteria scarica", expected: "Warning se dato disponibile; fault esplicito"}
-  - {id: VAL-07, hazard: H-07, scenario: "Eventi duplicati/fuori ordine", expected: "Nessuna risoluzione impropria"}
-  - {id: VAL-08, hazard: H-08, scenario: "Reboot", expected: "Stato persistito non corrente"}
-  - {id: VAL-09, hazard: H-09, scenario: "Riconnessione", expected: "Nessuna chiusura automatica del rischio"}
-  - {id: VAL-10, hazard: H-10, scenario: "Provider remoto fallisce", expected: "Receipt corretto, niente duplicati ciechi"}
-  - {id: VAL-11, hazard: H-11, scenario: "Due seggiolini", expected: "Identità e allarmi isolati"}
-  - {id: VAL-12, hazard: H-12, scenario: "Firmware non riconosciuto", expected: "Adattatore degradato/unsupported"}
-  - {id: VAL-13, hazard: H-13, scenario: "App proprietaria concorrente", expected: "Limiti documentati e comportamento misurato"}
-  - {id: VAL-14, hazard: H-14, scenario: "Telefono scarico o dimenticato", expected: "Limite non mitigabile documentato"}
-  - {id: VAL-15, hazard: H-15, scenario: "Connessioni intermittenti ripetute", expected: "Deduplica senza perdita di rischio"}
-  - {id: VAL-16, hazard: H-16, scenario: "Geolocalizzazione assente/vecchia", expected: "Nessuna posizione spacciata per certa"}
-  - {id: VAL-17, hazard: H-17, scenario: "Installazione accessorio", expected: "Compatibilità fisica documentata"}
-  - {id: VAL-18, hazard: H-18, scenario: "Sensore solo event-driven", expected: "TTL coerente con protocollo validato"}
+  - id: VAL-01
+    hazards: [H-01]
+    scenario: "Il cuscino comunica assenza con un carico presente"
+    preconditions: ["Profilo OCCUPANCY a L1 o superiore", "Carichi rappresentativi di peso noto; posizioni definite prima della prova"]
+    steps: ["Posare il carico in ogni posizione definita", "Registrare le osservazioni per un intervallo fissato", "Ripetere con pesi decrescenti fino al limite dichiarato dal produttore"]
+    expected: "Nessun NO_LOAD con il carico presente sopra il limite dichiarato; ogni NO_LOAD errato registrato con peso e posizione"
+    acceptance: "TBD-G3: numero di prove e tasso di NO_LOAD errati ammesso; il risultato limita l'ambito del profilo"
+    related_tests: [CAP-14, CAP-16, OBS-T24, OBS-T43]
+
+  - id: VAL-02
+    hazards: [H-02]
+    scenario: "Clip chiusa"
+    preconditions: ["Profilo RESTRAINT", "Seggiolino vuoto in una prova, con manichino nell'altra"]
+    steps: ["Chiudere la clip", "Leggere stato, motivi e testi dell'interfaccia"]
+    expected: "MONITORING con RESTRAINT_CLOSED_ONLY in entrambe le prove; nessun testo che indichi la presenza del bambino"
+    acceptance: "Nessun testo o stato che equipari la clip alla presenza"
+    related_tests: [CAP-01, OBS-T03, OBS-T23]
+
+  - id: VAL-03
+    hazards: [H-03]
+    scenario: "Perdita del collegamento per causa compatibile con un allontanamento, con ultima presenza positiva"
+    preconditions: ["Sessione attiva con LOAD_DETECTED corrente", "Bluetooth acceso e permessi concessi", "Contesto di viaggio assente, oppure telefono a piedi o fermo alla perdita (il caso in viaggio è VAL-42)"]
+    steps: ["Allontanare il telefono oltre la portata, oppure togliere la batteria del sensore", "Restare lontani oltre la grazia G"]
+    expected: "Prima di G: ATTENTION_REQUIRED con LINK_INTERRUPTED; dopo G: LINK_LOST_WITH_POSITIVE_HISTORY e incidente POSSIBLE_SEPARATION CRITICAL; mai NO_LOAD né EMPTY_OBSERVED"
+    acceptance: "CRITICAL raggiunto in ogni prova; LinkLossDetectionLatency e DetectionLatency registrate; soglie TBD-G3"
+    related_tests: [CAP-02, OBS-T04, ALM-T02, AND-T29]
+
+  - id: VAL-04
+    hazards: [H-04]
+    scenario: "Arresto forzato dell'app"
+    preconditions: ["Sessione attiva; in una variante, incidente CRITICAL attivo"]
+    steps: ["Impostazioni di sistema, app Nido, Arresto forzato", "Attendere un intervallo fissato", "Riaprire l'app"]
+    expected: "Durante l'arresto nessuna dichiarazione di protezione; alla riapertura RecoveryGap con causa e durata; monitoraggio ripreso con un avviso (AND-016); incidenti critici riarmati (INV-009)"
+    acceptance: "Nessuna falsa dichiarazione; intervallo e causa registrati in ogni prova"
+    related_tests: [OBS-T32, ALM-T41, AND-T34]
+
+  - id: VAL-05
+    hazards: [H-05]
+    scenario: "Notifiche negate o canale critico disattivato"
+    preconditions: ["POST_NOTIFICATIONS negato in una prova, canale critico disattivato nell'altra"]
+    steps: ["Verificare la prontezza prima della sessione", "Provocare un incidente CRITICAL"]
+    expected: "Prontezza UNAVAILABLE prima della sessione (RFC-005 §6.1); ricevuta BLOCKED per la notifica; incidente ALERT_PATH_COMPROMISED; audio e vibrazione ancora richiesti; nessun aggiramento"
+    acceptance: "Nessuna consegna dichiarata riuscita senza prova"
+    related_tests: [ALM-T13, ALM-T47, AND-T06, AND-T07]
+
+  - id: VAL-06
+    hazards: [H-06]
+    scenario: "Batteria del sensore scarica o esaurita"
+    preconditions: ["Batteria a livello basso (batteria quasi scarica o alimentatore regolabile)"]
+    steps: ["Fuori sessione: lasciare il sensore con la batteria bassa", "In sessione: lasciare che la batteria si esaurisca"]
+    expected: "Fuori sessione: DEVICE_BATTERY_LOW WARNING se il livello è leggibile, con un solo incidente per dispositivo; in sessione: perdita del collegamento e POSSIBLE_SEPARATION CRITICAL (SAF-007), con BATTERY_LOW tra i motivi se era presente; mai NO_LOAD"
+    acceptance: "Soglia di BATTERY_LOW e anticipo minimo dell'avviso TBD-G3"
+    related_tests: [CAP-03, ALM-T20, ALM-T46]
+
+  - id: VAL-07
+    hazards: [H-07]
+    scenario: "Eventi duplicati o fuori ordine"
+    preconditions: ["Simulatore programmabile; dispositivo reale se il protocollo lo consente"]
+    steps: ["Iniettare ritrasmissioni, sequenze che retrocedono e un riavvio del sensore con nuova epoca"]
+    expected: "Duplicati e sequenze vecchie rifiutati con il RejectReason nell'audit; nessuna riduzione del rischio; nuova epoca gestita"
+    acceptance: "Nessuna riduzione impropria del rischio"
+    related_tests: [CAP-04, CAP-05, OBS-T09, OBS-T10, OBS-T20, OBS-T40, OBS-T41]
+
+  - id: VAL-08
+    hazards: [H-08]
+    scenario: "Riavvio del telefono"
+    preconditions: ["Una prova con sessione attiva, una dopo EMPTY_OBSERVED"]
+    steps: ["Riavviare il telefono", "Sbloccarlo e attendere il ripristino"]
+    expected: "Record del boot precedente storici; nessun EMPTY_OBSERVED ripristinato; con sessione attiva, lettura fresca richiesta oppure perdita del collegamento pericolosa"
+    acceptance: "Nessun EMPTY_OBSERVED senza un record corrente"
+    related_tests: [CAP-06, OBS-T12, OBS-T32, AND-T10, AND-T39]
+
+  - id: VAL-09
+    hazards: [H-09]
+    scenario: "Riconnessione durante un incidente critico"
+    preconditions: ["Incidente POSSIBLE_SEPARATION CRITICAL attivo"]
+    steps: ["Riportare il telefono nel raggio", "Con il carico ancora presente, attendere la lettura dopo la riconnessione"]
+    expected: "Nessuna chiusura automatica: al massimo RESOLUTION_PENDING con un LOAD_DETECTED fresco; chiusura solo con evidenza di fine sessione o con attestazione"
+    acceptance: "Nessun incidente critico RESOLVED per sola riconnessione"
+    related_tests: [ALM-T07, ALM-T28, AND-T12, ALM-T55]
+
+  - id: VAL-10
+    hazards: [H-10]
+    scenario: "Provider remoto che fallisce"
+    preconditions: ["Solo quando i contatti remoti escono dal feature gate (REG-06); fuori dalla 0.x"]
+    steps: ["Provider in errore, in timeout e con esito incerto"]
+    expected: "Ricevute FAILED o UNKNOWN corrette; nessun reinvio cieco"
+    acceptance: "TBD-G3"
+    related_tests: [ALM-T10, ALM-T12]
+
+  - id: VAL-11
+    hazards: [H-11]
+    scenario: "Due seggiolini"
+    preconditions: ["Due dispositivi associati, anche dello stesso modello"]
+    steps: ["Sessione su entrambi", "Allontanare un solo seggiolino dal telefono, oppure scollegarne uno"]
+    expected: "Sessioni, incidenti e allarmi isolati per dispositivo"
+    acceptance: "Nessun evento attribuito al dispositivo sbagliato"
+    related_tests: [CAP-09, OBS-T15, ALM-T17, AND-T14]
+
+  - id: VAL-12
+    hazards: [H-12]
+    scenario: "Firmware non riconosciuto"
+    preconditions: ["Dispositivo con firmware fuori dal profilo, oppure simulatore che dichiara un firmware sconosciuto"]
+    steps: ["Connettere senza sessione", "Ripetere con una sessione già aperta"]
+    expected: "Senza sessione: RESEARCH_ONLY e nessuna sessione; con sessione aperta: FIRMWARE_UNSUPPORTED e sessione mantenuta"
+    acceptance: "Nessuna osservazione di un firmware non riconosciuto riduce il rischio"
+    related_tests: [CAP-10, OBS-T19, OBS-T44, AND-T19]
+
+  - id: VAL-13
+    hazards: [H-13]
+    scenario: "App originale connessa allo stesso dispositivo"
+    preconditions: ["Dispositivo di prova, mai un dispositivo usato come protezione reale", "App originale installata su un secondo telefono"]
+    steps: ["Avviare entrambe le app in ordini diversi", "Simulare l'allontanamento"]
+    expected: "Comportamento di entrambe le app misurato (chi si connette, chi dà l'allarme); maxConcurrentCentrals registrato; avviso di incompatibilità mostrato"
+    acceptance: "Coesistenza dichiarata solo se entrambe danno l'allarme in ogni prova"
+    related_tests: [AND-T27]
+
+  - id: VAL-14
+    hazards: [H-14]
+    scenario: "Telefono scarico o dimenticato in auto"
+    preconditions: ["Sessione attiva"]
+    steps: ["Lasciare il telefono in auto e allontanarsi", "Ripetere con la batteria del telefono quasi scarica"]
+    expected: "Limite strutturale documentato; avviso di batteria del telefono bassa su nido.warning durante una sessione (REG-05, RFC-005 §8.4; soglia da misurare)"
+    acceptance: "Limite riportato nell'app e nella guida"
+    related_tests: [AND-T20, AND-T41]
+
+  - id: VAL-15
+    hazards: [H-15]
+    scenario: "Uso ripetuto con fini viaggio e collegamento instabile: falsi allarmi"
+    preconditions: ["Serie di viaggi con fine normale (EMPTY_OBSERVED o clip aperta)"]
+    steps: ["Ripetere viaggi e soste", "Registrare ogni avviso"]
+    expected: "Nessun incidente fuori sessione salvo HARDWARE_ALARM e DEVICE_BATTERY_LOW; WARNING senza ripetizioni; FalseAlarmRate misurato per profilo, incluse le fini viaggio"
+    acceptance: "TBD-G3"
+    related_tests: [ALM-T03, ALM-T09, ALM-T46]
+
+  - id: VAL-16
+    hazards: [H-16]
+    scenario: "Posizione assente o vecchia nel messaggio remoto"
+    preconditions: ["Fuori dalla 0.x (ALM-008)"]
+    steps: ["Inviare un messaggio remoto senza posizione recente"]
+    expected: "Nessuna posizione presentata come certa; età e qualità della posizione indicate"
+    acceptance: "TBD-G3"
+    related_tests: ["da definire"]
+
+  - id: VAL-17
+    hazards: [H-17]
+    scenario: "Installazione dell'accessorio"
+    preconditions: ["Istruzioni del produttore del dispositivo"]
+    steps: ["Verificare le istruzioni rispetto ai seggiolini dichiarati compatibili"]
+    expected: "Compatibilità fisica documentata dal produttore; nessuna modifica al seggiolino"
+    acceptance: "Documentazione del produttore disponibile"
+    related_tests: ["da definire"]
+
+  - id: VAL-18
+    hazards: [H-18]
+    scenario: "Sensore solo event-driven"
+    preconditions: ["Profilo con UpdateMode ON_CHANGE, oppure senza heartbeat"]
+    steps: ["Connettere e verificare quando arriva il primo stato", "Interrompere e riprendere la connessione", "Lasciare la connessione senza traffico per un intervallo lungo"]
+    expected: "Validità coerente con il protocollo provato al G0 (UpdateMode, età massima, StateOnConnect, connectSampleFresh); stato ottenuto dopo ogni connessione (DEV-008), altrimenti profilo non idoneo"
+    acceptance: "Nessuno stato considerato corrente oltre ciò che il profilo garantisce"
+    related_tests: [CAP-13, OBS-T06, OBS-T29, OBS-T30, OBS-T42]
+
+  - id: VAL-19
+    hazards: [H-19]
+    scenario: "Clip aperta con il carico ancora sul seggiolino"
+    preconditions: ["Profilo RESTRAINT", "Manichino sul seggiolino"]
+    steps: ["Aprire la clip senza togliere il manichino", "Allontanarsi"]
+    expected: "Sessione chiusa con SESSION_ENDED_RESTRAINT_OPEN; limite mostrato in configurazione e nell'interfaccia; gli incidenti di separazione già aperti restano RESOLUTION_PENDING fino all'attestazione, perché per la clip OPEN non prova che il bambino sia stato tolto (RFC-004 §6)"
+    acceptance: "Limite visibile all'utente prima dell'uso"
+    related_tests: [OBS-T23, ALM-T24, ALM-T38]
+
+  - id: VAL-20
+    hazards: [H-20]
+    scenario: "Disconnessione a schermo spento con il telefono in standby"
+    preconditions: ["Telefono in standby da un intervallo sufficiente a entrare in Doze, se possibile"]
+    steps: ["Provocare la disconnessione durante una sessione", "Misurare l'istante di ogni Tick rispetto alla scadenza"]
+    expected: "Ogni scadenza elaborata; DeadlineLateness registrato con distribuzione e massimo; wake lock rilasciato alla fine della finestra"
+    acceptance: "TBD-G3: ritardo massimo ammesso, fissato prima della campagna"
+    related_tests: [ENG-T04, ENG-T12, AND-T25, AND-T30]
+
+  - id: VAL-21
+    hazards: [H-21]
+    scenario: "Allontanamento del telefono dal seggiolino"
+    preconditions: ["Sessione attiva"]
+    steps: ["Allontanarsi a passo normale", "Registrare l'istante in cui si esce dalla portata e l'istante di LinkChanged(DISCONNECTED)"]
+    expected: "LinkLossDetectionLatency misurata per profilo e telefono, con distribuzione"
+    acceptance: "TBD-G3"
+    related_tests: [AND-T29]
+
+  - id: VAL-22
+    hazards: [H-22]
+    scenario: "Due seggiolini dello stesso modello vicini durante l'associazione"
+    preconditions: ["Due dispositivi dello stesso modello entrambi rilevabili"]
+    steps: ["Associare uno dei due", "Eseguire il cambio di stato di prova solo sull'altro"]
+    expected: "Associato solo il dispositivo che ha mostrato il cambio di stato confermato dall'utente"
+    acceptance: "Nessuna associazione senza prova di cambio di stato"
+    related_tests: ["da definire"]
+
+  - id: VAL-23
+    hazards: [H-23]
+    scenario: "Attestazione con evidenza positiva corrente"
+    preconditions: ["Sessione attiva con LOAD_DETECTED corrente"]
+    steps: ["Eseguire ConfirmPhysicalCheck"]
+    expected: "Sessione non chiusa; attestazione registrata nell'audit"
+    acceptance: "Nessuna sessione chiusa con evidenza positiva corrente"
+    related_tests: [OBS-T28, ALM-T30, ENG-T06]
+
+  - id: VAL-24
+    hazards: [H-24]
+    scenario: "Commit fallito durante un incidente critico"
+    preconditions: ["Build di prova con persistenza che può fallire su comando"]
+    steps: ["Provocare un incidente CRITICAL con il commit che fallisce"]
+    expected: "Allarme locale eseguito comunque (ENG-006); monitoraggio compromesso segnalato; persistenceDegraded nello snapshot; commit ritentato"
+    acceptance: "Allarme locale eseguito in ogni prova"
+    related_tests: [ENG-T03, ENG-T15]
+
+  - id: VAL-25
+    hazards: [H-03]
+    scenario: "Bluetooth spento durante una sessione"
+    preconditions: ["Sessione attiva con LOAD_DETECTED corrente"]
+    steps: ["Spegnere il Bluetooth dalle impostazioni rapide", "Lasciarlo spento oltre localLossEscalationMs", "Riaccenderlo con il sensore fuori portata", "Ripetere riaccendendolo con il sensore in portata"]
+    expected: "Con il Bluetooth spento: ATTENTION_REQUIRED con RADIO_OFF, incidente MONITORING_DEGRADED WARNING, poi POSSIBLE_SEPARATION CRITICAL dopo localLossEscalationMs; riacceso senza riconnessione: causa UNKNOWN, LINK_INTERRUPTED, poi LINK_LOST_WITH_POSITIVE_HISTORY dopo recoveryGraceMs; riacceso in portata: lettura fresca, e un incidente già CRITICAL non si risolve da solo; mai NO_LOAD"
+    acceptance: "Escalation osservata in ogni prova; nessun MONITORING con il Bluetooth spento"
+    related_tests: [OBS-T26, OBS-T35, OBS-T46, ALM-T28, ALM-T33, ALM-T37, AND-T04, OBS-T51, OBS-T52]
+
+  - id: VAL-26
+    hazards: [H-03, H-31]
+    scenario: "Permesso Bluetooth o di allarme esatto revocato durante una sessione"
+    preconditions: ["Sessione attiva"]
+    steps: ["Revocare il permesso Dispositivi nelle vicinanze dalle impostazioni dell'app", "Osservare la terminazione del processo", "Riaprire l'app senza concedere il permesso, poi concederlo", "Ripetere revocando il permesso di allarme esatto"]
+    expected: "Processo terminato dal sistema; al ripristino RecoveryGap con causa PERMISSION_CHANGE (da REASON_PERMISSION_CHANGE). Permesso Bluetooth mancante con la sessione persistita: ATTENTION_REQUIRED con PERMISSION_MISSING, MONITORING_DEGRADED WARNING, poi POSSIBLE_SEPARATION CRITICAL dopo localLossEscalationMs. Permesso di allarme esatto revocato: prontezza DEGRADED con target 36, UNAVAILABLE con target 37 (ALERT_CHANNEL_BLOCKED, quindi ALERT_PATH_COMPROMISED in sessione); valutazione LINK_INTERRUPTED con RESTART_RECOVERY fino alla riconnessione e alla lettura fresca, altrimenti LINK_LOST_WITH_POSITIVE_HISTORY dopo recoveryGraceMs. Nessuna osservazione di assenza"
+    acceptance: "Causa registrata e nessuna osservazione di assenza in ogni prova"
+    related_tests: [OBS-T14, OBS-T47, AND-T05, AND-T30, OBS-T53]
+
+  - id: VAL-27
+    hazards: [H-04]
+    scenario: "«Stop» dal Task Manager"
+    preconditions: ["Sessione attiva"]
+    steps: ["Fermare Nido dal Task Manager dell'area notifiche", "Attendere un intervallo fissato", "Riaprire l'app, se non è ripartita"]
+    expected: "Causa registrata al successivo avvio; monitoraggio ancora abilitato e ripreso con un avviso (AND-016); nessuna dichiarazione di protezione nell'intervallo"
+    acceptance: "Intervallo e causa registrati in ogni prova"
+    related_tests: [AND-T03]
+
+  - id: VAL-28
+    hazards: [H-04]
+    scenario: "App rimossa dai recenti"
+    preconditions: ["Sessione attiva"]
+    steps: ["Rimuovere Nido dalla schermata dei recenti", "Attendere un intervallo fissato"]
+    expected: "Comportamento misurato per OEM: servizio ancora attivo, oppure terminato con intervallo registrato; nessuna dichiarazione di protezione continua"
+    acceptance: "Comportamento documentato per ogni telefono della matrice"
+    related_tests: [AND-T02]
+
+  - id: VAL-29
+    hazards: [H-04]
+    scenario: "Processo terminato dal sistema o dall'OEM, o crash, durante un incidente"
+    preconditions: ["Incidente CRITICAL attivo", "Strumenti ADB per terminare il processo"]
+    steps: ["Terminare il processo", "Attendere il ripristino"]
+    expected: "Incidente e outbox ripristinati; allarme locale riarmato; nessuna ricevuta falsa"
+    acceptance: "Incidente ripristinato in ogni prova; latenza di ripristino registrata"
+    related_tests: [ALM-T15, ALM-T16, ALM-T41, ENG-T01, AND-T18, AND-T35, ALM-T56]
+
+  - id: VAL-30
+    hazards: [H-04]
+    scenario: "Restrizioni dell'OEM e risparmio energetico"
+    preconditions: ["Risparmio energetico e ottimizzazioni dell'OEM attivi"]
+    steps: ["Sessione con lo schermo spento per un intervallo lungo"]
+    expected: "Intervalli senza esecuzione e latenze registrati per OEM; limiti riportati nell'app"
+    acceptance: "Comportamento documentato per ogni telefono della matrice"
+    related_tests: [AND-T09, AND-T22]
+
+  - id: VAL-31
+    hazards: [H-05]
+    scenario: "Non disturbare e modalità silenziosa"
+    preconditions: ["Non disturbare in ciascuna modalità disponibile (priorità, solo sveglie, silenzio totale); modalità silenziosa"]
+    steps: ["Provocare un incidente CRITICAL in ogni modalità"]
+    expected: "Comportamento acustico e aptico misurato per modalità; nessun aggiramento presunto; limiti riportati"
+    acceptance: "TBD-G3"
+    related_tests: [AND-T08, ALM-T51]
+
+  - id: VAL-32
+    hazards: [H-05]
+    scenario: "Volume dello stream allarme basso o a zero"
+    preconditions: ["Volume allarme al minimo o a zero"]
+    steps: ["Provocare un incidente CRITICAL"]
+    expected: "Nido non modifica il volume di sistema; l'intensità è il guadagno del player entro il volume dello stream; prontezza che segnala il volume basso, se rilevabile; percepibilità misurata"
+    acceptance: "TBD-G3"
+    related_tests: [AND-T08, AND-T21, ALM-T51]
+
+  - id: VAL-33
+    hazards: [H-05]
+    scenario: "Audio dal background con le restrizioni di Android 17"
+    preconditions: ["Servizio avviato dal background", "Tre configurazioni (AND-T26): target 36; target 37 con permesso di allarme esatto concesso; set-enable-hardening enable, caso peggiore"]
+    steps: ["Provocare un incidente CRITICAL con lo schermo spento"]
+    expected: "Suono riprodotto, oppure CHANNEL_BLOCKED registrato; mai silenzio non dichiarato"
+    acceptance: "Nessun silenzio non dichiarato"
+    related_tests: [AND-T26, ALM-T51]
+
+  - id: VAL-34
+    hazards: [H-25]
+    scenario: "Bluetooth spento o stack riavviato senza callback GATT"
+    preconditions: ["Sessione attiva", "Più telefoni e OEM della matrice"]
+    steps: ["Spegnere il Bluetooth dalle impostazioni rapide", "Attivare e disattivare la modalità aereo", "Misurare il tempo fino a LinkChanged"]
+    expected: "Con ACTION_STATE_CHANGED: LinkChanged(DISCONNECTED, RADIO_OFF) per ogni dispositivo (AND-018); stack riavviato senza broadcast: caduta rilevata dalla prova di vitalità o dal fallimento GATT, con causa TIMEOUT (AND-017); mai MONITORING su una connessione che non esiste"
+    acceptance: "Nessuna prova con il collegamento rimasto CONNECTED"
+    related_tests: [OBS-T46, AND-T31, OBS-T54]
+
+  - id: VAL-35
+    hazards: [H-26]
+    scenario: "Collegamento intermittente al limite della portata"
+    preconditions: ["Sessione attiva"]
+    steps: ["Tenere il telefono al limite della portata per un intervallo superiore a G + syncTimeoutMs"]
+    expected: "Grazia e sincronizzazione non ripartono a ogni evento; oltre G + syncTimeoutMs senza evidenza corrente i motivi transitori cessano e l'incidente segue RFC-004"
+    acceptance: "Escalation osservata in ogni prova"
+    related_tests: [OBS-T36, OBS-T37, OBS-T38]
+
+  - id: VAL-36
+    hazards: [H-27]
+    scenario: "Due incidenti critici contemporanei e presa visione di uno solo"
+    preconditions: ["Due seggiolini con incidente CRITICAL attivo"]
+    steps: ["Prendere visione di un solo incidente"]
+    expected: "Audio e vibrazione continuano per l'incidente non preso in visione"
+    acceptance: "Nessuna interruzione dell'allarme dell'altro incidente"
+    related_tests: [ALM-T17, ALM-T43]
+
+  - id: VAL-37
+    hazards: [H-28]
+    scenario: "Riconnessione con lo stato invariato"
+    preconditions: ["Incidente POSSIBLE_SEPARATION attivo oppure sessione appena interrotta; carico ancora presente"]
+    steps: ["Riportare il telefono nel raggio senza cambiare lo stato del sensore"]
+    expected: "La lettura dopo la riconnessione è accettata come rinnovo; nessun rifiuto per duplicato; esito secondo RFC-003 e RFC-004 (per esempio RESOLUTION_PENDING)"
+    acceptance: "Rilettura accettata in ogni prova"
+    related_tests: [OBS-T07, OBS-T39]
+
+  - id: VAL-38
+    hazards: [H-29, H-01]
+    scenario: "Spostamento del carico durante la sessione"
+    preconditions: ["Sessione attiva con un carico rappresentativo"]
+    steps: ["Sollevare e riposare il carico entro un intervallo breve", "Spostarlo verso il bordo del cuscino"]
+    expected: "Nessuna fine sessione per un NO_LOAD più breve di sessionEndConfirmMs; durata dei NO_LOAD transitori misurata per profilo"
+    acceptance: "TBD-G3: durata minima dell'isteresi ricavata dalle misure"
+    related_tests: [OBS-T43]
+
+  - id: VAL-39
+    hazards: [H-30]
+    scenario: "Stato persistito illeggibile all'avvio"
+    preconditions: ["Telefono di prova con build di debug", "Sessione attiva"]
+    steps: ["Rendere illeggibile il database dello stato", "Riavviare l'app"]
+    expected: "Sessione presunta (STATE_LOSS) per ogni dispositivo abilitato; poi perdita del collegamento pericolosa oppure lettura fresca; causa mostrata all'utente"
+    acceptance: "Nessun dispositivo abilitato resta senza sessione presunta"
+    related_tests: [OBS-T49, ENG-T10, ENG-T14]
+
+  - id: VAL-40
+    hazards: [H-32]
+    scenario: "Riavvio del telefono senza sblocco; app non aperta per mesi"
+    preconditions: ["Sessione attiva prima del riavvio"]
+    steps: ["Riavviare il telefono e non sbloccarlo per un intervallo fissato", "Sbloccarlo", "In una prova separata, simulare l'ibernazione dell'app"]
+    expected: "Comportamento prima dello sblocco misurato e dichiarato; dopo lo sblocco ripristino con RecoveryGap; effetto dell'ibernazione documentato"
+    acceptance: "Limiti documentati nell'app e nella guida"
+    related_tests: [AND-T32, AND-T33]
+
+  - id: VAL-41
+    hazards: [H-33]
+    scenario: "Test d'avviso dal servizio a schermo spento"
+    preconditions: ["Servizio attivo, schermo spento"]
+    steps: ["Avviare il test d'avviso", "Registrare l'esito dell'audio focus e della riproduzione"]
+    expected: "Test eseguito dal servizio; esiti registrati; percezione confermata dall'utente registrata a parte"
+    acceptance: "Nessun test d'avviso eseguito solo in primo piano"
+    related_tests: [AND-T21]
+
+  - id: VAL-42
+    hazards: [H-34, H-03]
+    scenario: "Perdita del collegamento in viaggio, poi arrivo e allontanamento a piedi"
+    preconditions: ["Carico rappresentativo, mai un bambino", "Contesto di viaggio attivo; ripetere con il contesto negato", "Auto di prova su percorso chiuso o con conducente dedicato"]
+    steps: ["Avviare la sessione e guidare oltre coTravelMinMs", "Interrompere il collegamento durante la guida (schermatura del sensore)", "Parcheggiare e allontanarsi a piedi", "Variante: sosta in auto oltre vehicleStopToleranceMs", "Variante: parcheggiare, scendere con il collegamento ancora attivo e allontanarsi", "Variante: lasciare il carico nella prima auto e partire con una seconda"]
+    expected: "WARNING durante la guida; CRITICAL all'allontanamento a piedi e alla fine della sosta lunga; nelle varianti con parcheggio e con la seconda auto CRITICAL dopo G come senza contesto; con il contesto negato CRITICAL dopo G anche in guida"
+    acceptance: "TBD-G3: ritardo massimo accettabile tra l'inizio della camminata e l'allarme critico"
+    related_tests: [OBS-T57, OBS-T59, OBS-T60, OBS-T62, ALM-T61, AND-T43, AND-T44]
