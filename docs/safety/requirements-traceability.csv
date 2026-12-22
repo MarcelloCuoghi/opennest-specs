@@ -1,5 +1,5 @@
 id,source,requirement,evidence_required,gate,status,evidence_refs
-REG-01,Allegato A 1(a); art. 1 lett. b),Segnalare l'abbandono all'allontanamento del conducente,Test end-to-end su scenari reali,G3,OPEN,ALM-T02 ALM-T37 VAL-03 VAL-21 VAL-25 VAL-35
+REG-01,Allegato A 1(a); art. 1 lett. b),Segnalare l'abbandono all'allontanamento del conducente,Test end-to-end su scenari reali,G3,OPEN,ALM-T02 ALM-T37 VAL-03 VAL-21 VAL-25 VAL-35 ALM-T61 VAL-42
 REG-02,Allegato A 1(b),Attivazione automatica a ogni utilizzo,Test di avvio viaggio ripetuto senza azioni dell'utente,G3,OPEN,OBS-T21 AND-T24 AND-T28 AND-T36
 REG-03,Allegato A 1(c),Conferma dell'avvenuta attivazione,Verifica di un segnale percepibile anche con il servizio avviato dal background,G3,OPEN,ALM-T25 AND-T28 AND-T21
 REG-04,Allegato A 1(d),Segnale tempestivo visivo + acustico o visivo + aptico,Misure di latenza e percepibilità,G3,OPEN,ALM-T02 ENG-T19 AND-T08 AND-T21 AND-T26 VAL-20 VAL-21 VAL-31 VAL-32 VAL-33 VAL-41

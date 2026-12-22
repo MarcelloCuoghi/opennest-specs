@@ -1,6 +1,6 @@
 # Validazione
 
-- [`test-matrix.yaml`](test-matrix.yaml): scenari VAL-01…41 (RFC-006 §9), almeno uno per hazard, con precondizioni, passi, esito atteso, criterio di accettazione e test collegati.
+- [`test-matrix.yaml`](test-matrix.yaml): scenari VAL-01…42 (RFC-006 §9), almeno uno per hazard, con precondizioni, passi, esito atteso, criterio di accettazione e test collegati.
 - `results/`: un file YAML per esecuzione, di un VAL o di un AND-T, con il formato unico di [RFC-006 §10](../rfcs/RFC-006-validation-compliance.md). Nome del file: `AAAA-MM-GG-<test_id>-<adapter>-<telefono>.yaml`, in kebab-case, con il modello del telefono e mai il suo numero di serie.
 
 Regole:

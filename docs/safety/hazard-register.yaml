@@ -80,6 +80,7 @@ hazards:
       - "La causa locale vale solo finché la condizione di piattaforma è presente; poi causa UNKNOWN e grazia di ripristino recoveryGraceMs"
       - "Precedenza fissa: permesso mancante prima della radio spenta"
       - "Batteria esaurita in sessione: POSSIBLE_SEPARATION CRITICAL, con BATTERY_LOW tra i motivi se era presente"
+      - "Perdita in viaggio (D-01): WARNING solo con evidenza di viaggio comune (collegamento connesso per tutto il viaggio, durato almeno coTravelMinMs, e veicolo in movimento alla perdita); alla prima interruzione POSSIBLE_SEPARATION CRITICAL (H-34)"
     requirements: [SAF-007, INV-001, INV-008, OBS-004, OBS-012, OBS-016]
     verification_tests: [CAP-02, OBS-T04, OBS-T14, OBS-T26, OBS-T33, OBS-T35, OBS-T47, ALM-T02, ALM-T18, ALM-T27, ALM-T33, ALM-T37, AND-T04, AND-T05, AND-T29, OBS-T51, OBS-T52, OBS-T53, ALM-T54]
     validation: [VAL-03, VAL-25, VAL-26]
@@ -361,7 +362,7 @@ hazards:
       - "Solo installazioni del produttore del dispositivo, sui seggiolini da lui indicati"
       - "Nido non introduce hardware né modifiche fisiche (RFC-006 §8.2)"
     requirements: [REG-07]
-    verification_tests: ["da definire"]
+    verification_tests: ["Revisione documentale al gate G0: la scheda del dispositivo riporta installazione e seggiolini compatibili con la fonte del produttore; Nido non dà istruzioni di installazione proprie"]
     validation: [VAL-17]
     residual_risk: "Fuori dal controllo del software; resta responsabilità del produttore e dell'utente"
     decision: PENDING
@@ -456,9 +457,9 @@ hazards:
     uncertainty: "Nessuna rilevante"
     mitigation:
       - "Associazione confermata dall'utente con un cambio di stato di prova (carico posato o clip chiusa)"
-    requirements: ["da definire"]
+    requirements: [AND-024]
     references: ["RFC-005 §6.2"]
-    verification_tests: ["da definire"]
+    verification_tests: [AND-T47]
     validation: [VAL-22]
     residual_risk: "Basso con la prova di cambio di stato"
     decision: PENDING
@@ -675,6 +676,28 @@ hazards:
     verification_tests: [AND-T21]
     validation: [VAL-41]
     residual_risk: "Da valutare dopo le prove su più OEM"
+    decision: PENDING
+    reviewer: UNASSIGNED
+    status: OPEN
+
+  - id: H-34
+    scenario: "Contesto di viaggio errato o in ritardo dopo una perdita del collegamento"
+    trigger: "Riconoscimento dell'attività o velocità della posizione che segnalano un veicolo in movimento quando l'adulto cammina; passaggio a piedi riconosciuto in ritardo o mai; sosta lunga con l'adulto che scende senza che il passaggio a piedi sia riconosciuto"
+    causal_chain: "Runtime: MotionChanged(VEHICLE_MOVING) errato o ON_FOOT mancato → Core: perdita in viaggio (R5b) invece di R6 → solo MONITORING_DEGRADED WARNING → l'adulto si allontana dall'auto senza allarme critico, o con allarme ritardato"
+    consequence: "Allarme critico ritardato fino al riconoscimento del passaggio a piedi o a vehicleStopToleranceMs; mancato allarme se un falso VEHICLE_MOVING continua"
+    severity: CATASTROPHIC
+    detectability: "Bassa: chi si allontana non guarda il telefono"
+    uncertainty: "Latenza e falsi positivi del riconoscimento dell'attività e della velocità non misurati; dipendenza da Google Play services"
+    mitigation:
+      - "Classificazione al momento della perdita: veicolo in movimento secondo un dato recente, collegamento connesso per tutto il viaggio, viaggio durato almeno coTravelMinMs. Una perdita durante una sosta o un telefono che si allontana in un altro veicolo non sono in viaggio (OBS-019)"
+      - "Rinvio chiuso per sempre alla prima interruzione: a piedi, contesto sconosciuto, conferma più vecchia di motionMaxAgeMs, sosta oltre vehicleStopToleranceMs, ripristino del processo; un nuovo viaggio non lo riapre"
+      - "Contesto sconosciuto, permesso negato o sorgente assente: nessun rinvio, comportamento di SAF-007"
+      - "Traduzione prudente nel runtime: VEHICLE_MOVING solo con veicolo e movimento confermati, ON_FOOT appena riconosciuto (RFC-005 §6.3)"
+      - "Il contesto è facoltativo e dichiarato all'utente; solo la categoria arriva al Core, mai coordinate (AND-023)"
+    requirements: [SAF-007, OBS-019, ALM-022, AND-023]
+    verification_tests: [OBS-T57, OBS-T58, OBS-T59, OBS-T60, OBS-T61, OBS-T62, OBS-T63, OBS-T64, OBS-T65, OBS-T66, OBS-T67, OBS-T68, ALM-T60, ALM-T61, ALM-T62, ALM-T63, AND-T43, AND-T44, AND-T45, AND-T46]
+    validation: [VAL-42]
+    residual_risk: "Ritardo dell'allarme critico all'arrivo pari al minimo tra la latenza del passaggio a piedi, vehicleStopToleranceMs e motionMaxAgeMs; un falso VEHICLE_MOVING riconfermato a ogni intervallo mentre l'adulto cammina prolunga il rinvio; da misurare in M2 (AND-T45) e valutare al G3"
     decision: PENDING
     reviewer: UNASSIGNED
     status: OPEN

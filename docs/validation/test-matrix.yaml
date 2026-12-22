@@ -36,7 +36,7 @@ tests:
   - id: VAL-03
     hazards: [H-03]
     scenario: "Perdita del collegamento per causa compatibile con un allontanamento, con ultima presenza positiva"
-    preconditions: ["Sessione attiva con LOAD_DETECTED corrente", "Bluetooth acceso e permessi concessi"]
+    preconditions: ["Sessione attiva con LOAD_DETECTED corrente", "Bluetooth acceso e permessi concessi", "Contesto di viaggio assente, oppure telefono a piedi o fermo alla perdita (il caso in viaggio è VAL-42)"]
     steps: ["Allontanare il telefono oltre la portata, oppure togliere la batteria del sensore", "Restare lontani oltre la grazia G"]
     expected: "Prima di G: ATTENTION_REQUIRED con LINK_INTERRUPTED; dopo G: LINK_LOST_WITH_POSITIVE_HISTORY e incidente POSSIBLE_SEPARATION CRITICAL; mai NO_LOAD né EMPTY_OBSERVED"
     acceptance: "CRITICAL raggiunto in ogni prova; LinkLossDetectionLatency e DetectionLatency registrate; soglie TBD-G3"
@@ -383,3 +383,12 @@ tests:
     expected: "Test eseguito dal servizio; esiti registrati; percezione confermata dall'utente registrata a parte"
     acceptance: "Nessun test d'avviso eseguito solo in primo piano"
     related_tests: [AND-T21]
+
+  - id: VAL-42
+    hazards: [H-34, H-03]
+    scenario: "Perdita del collegamento in viaggio, poi arrivo e allontanamento a piedi"
+    preconditions: ["Carico rappresentativo, mai un bambino", "Contesto di viaggio attivo; ripetere con il contesto negato", "Auto di prova su percorso chiuso o con conducente dedicato"]
+    steps: ["Avviare la sessione e guidare oltre coTravelMinMs", "Interrompere il collegamento durante la guida (schermatura del sensore)", "Parcheggiare e allontanarsi a piedi", "Variante: sosta in auto oltre vehicleStopToleranceMs", "Variante: parcheggiare, scendere con il collegamento ancora attivo e allontanarsi", "Variante: lasciare il carico nella prima auto e partire con una seconda"]
+    expected: "WARNING durante la guida; CRITICAL all'allontanamento a piedi e alla fine della sosta lunga; nelle varianti con parcheggio e con la seconda auto CRITICAL dopo G come senza contesto; con il contesto negato CRITICAL dopo G anche in guida"
+    acceptance: "TBD-G3: ritardo massimo accettabile tra l'inizio della camminata e l'allarme critico"
+    related_tests: [OBS-T57, OBS-T59, OBS-T60, OBS-T62, ALM-T61, AND-T43, AND-T44]
