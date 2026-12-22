@@ -1,0 +1,22 @@
+name: ids
+
+# Verifica gli identificativi stabili (RFC, hazard, test): nessun duplicato,
+# nessun ID citato senza definizione.
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Identificativi univoci e definiti
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - run: python3 tools/check-ids.py

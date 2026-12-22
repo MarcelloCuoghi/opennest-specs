@@ -68,6 +68,7 @@ Il CHANGELOG è generato automaticamente; i rilasci li decide il curatore. Vedi 
 - Tipi di commit in questo repo: `feat(rfc)` per una nuova RFC o una modifica sostanziale; `fix` per contenuto errato; `docs` per riformulazioni, refusi, impaginazione. Solo `feat`/`fix` generano un rilascio.
 - Le schede in `docs/devices/` riportano solo informazioni verificabili, con fonte. `?` significa *non verificato*, non *assente*.
 - Verifica il sito in locale: `pip install -r requirements-docs.txt && zensical serve`.
+- Verifica gli identificativi: `python3 tools/check-ids.py` (lo esegue anche la CI): nessun duplicato, nessun ID citato senza definizione.
 - Mai dati personali né materiale proprietario (APK, codice decompilato, catture grezze).
 - Linguaggio pubblico: rispettare RFC-006 §11 (niente «omologata», «certificata», «sicura», «garantita», «funziona sempre in background», «sostituisce l'app del produttore»).
 
