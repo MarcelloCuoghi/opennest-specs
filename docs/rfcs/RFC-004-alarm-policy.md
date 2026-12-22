@@ -1,6 +1,6 @@
 # OpenNest RFC-004: Alarm Policy & Escalation
 
-**Stato:** Draft 0.2
+**Stato:** Accepted 0.2 (2026-12-22)
 **Progetto:** Nido / OpenNest
 **Data:** 2026-12-21
 **Dipende da:** RFC-001, RFC-002, RFC-003
@@ -46,6 +46,7 @@ SafetyAssessment + SessionEvent + condizioni del percorso d'avviso
 | ALM-019 | Fuori sessione si aprono solo incidenti di dispositivo `HARDWARE_ALARM` e `DEVICE_BATTERY_LOW`, e l'incidente di telefono `ALERT_PATH_COMPROMISED` per una ricevuta `BLOCKED` o `FAILED`; con monitoraggio disabilitato o classe `RESEARCH_ONLY` nessun incidente di dispositivo (§4). |
 | ALM-020 | Un allarme sonoro o aptico continuo interrotto, bloccato o con esito incerto si richiede di nuovo finché l'incidente è `ACTIVE` ≥ `CRITICAL` senza presa visione valida (§8). |
 | ALM-021 | In una revisione d'azione l'intensità di un canale continuo non scende (§8). |
+| ALM-022 | Una perdita del collegamento in viaggio (`LINK_LOST_IN_TRANSIT`) apre solo `MONITORING_DEGRADED` `WARNING`; alla fine del viaggio si apre `POSSIBLE_SEPARATION` `CRITICAL` senza altro ritardo (§4, D-01). |
 
 ## 2. Vocabolario
 
@@ -93,11 +94,13 @@ Un incidente si apre quando una valutazione del dispositivo soddisfa il motivo s
 | `CONFIRMED_SEPARATION` | Motivo principale `SEPARATION_CONFIRMED` | Richiesta | `CRITICAL` |
 | `POSSIBLE_SEPARATION` | Motivo principale `LINK_LOST_WITH_POSITIVE_HISTORY` | Richiesta | `CRITICAL` |
 | `HARDWARE_ALARM` | `localAlarm = ACTIVE_CURRENT`, allarme hardware non attestato (§7), motivo principale diverso da `MONITORING_DISABLED` e classe diversa da `RESEARCH_ONLY` | Non richiesta | `CRITICAL` |
-| `MONITORING_DEGRADED` | Stato `ATTENTION_REQUIRED` con motivo principale tra `RADIO_OFF`, `PERMISSION_MISSING`, `SENSOR_STATE_UNKNOWN`, `OBSERVATION_STALE`, `DEVICE_FAULT`, `NEGATIVE_EVIDENCE_UNVERIFIED`, `FIRMWARE_UNSUPPORTED`, `PROFILE_RESEARCH_ONLY`, e nessun incidente `ACTIVE` ≥ `CRITICAL` dello stesso dispositivo | Richiesta | `WARNING` |
+| `MONITORING_DEGRADED` | Stato `ATTENTION_REQUIRED` con motivo principale tra `RADIO_OFF`, `PERMISSION_MISSING`, `SENSOR_STATE_UNKNOWN`, `OBSERVATION_STALE`, `DEVICE_FAULT`, `NEGATIVE_EVIDENCE_UNVERIFIED`, `FIRMWARE_UNSUPPORTED`, `PROFILE_RESEARCH_ONLY`, `LINK_LOST_IN_TRANSIT`, e nessun incidente `ACTIVE` ≥ `CRITICAL` dello stesso dispositivo | Richiesta | `WARNING` |
 | `DEVICE_BATTERY_LOW` | `BATTERY_LOW` tra i motivi, motivo principale diverso da `MONITORING_DISABLED` e classe diversa da `RESEARCH_ONLY` | Non richiesta | `WARNING` |
 | `ALERT_PATH_COMPROMISED` | A livello di telefono: condizione del percorso d'avviso presente (`ALERT_PERMISSION_MISSING`, `ALERT_CHANNEL_BLOCKED`, `BACKGROUND_EXECUTION_RESTRICTED`) con almeno un dispositivo in sessione; oppure ricevuta `BLOCKED` o `FAILED` per un intento di un incidente di un'altra famiglia o per un `SESSION_CONFIRMATION` | — | `WARNING` |
 
 **`POSSIBLE_SEPARATION` è `CRITICAL` per SAF-007.** Il collegamento perso durante una sessione con presenza ha due letture plausibili: il telefono si è allontanato (possibile abbandono) oppure il monitoraggio si è interrotto con il bambino a bordo. Entrambe sono pericolose. La grazia sul collegamento è già applicata dalla valutazione (R5 → R6), quindi qui non si aggiunge altro ritardo. Il testo non dice mai «abbandono» e dipende dalla classe, perché una clip chiusa non prova la presenza: per esempio «Il telefono non rileva più il seggiolino, che risultava occupato. Verifica subito il bambino.» con un cuscino, «Il telefono non rileva più la clip del seggiolino, che risultava chiusa. Verifica subito il bambino.» con una clip.
+
+**Perdita del collegamento in viaggio (D-01).** Se telefono e seggiolino viaggiavano insieme in un veicolo in movimento quando il collegamento è caduto (RFC-003 §5.5) e il viaggio continua, la lettura «il telefono si è allontanato dal seggiolino» non è plausibile: la valutazione dà `LINK_LOST_IN_TRANSIT` (RFC-003 §5.5, R5b) e si apre `MONITORING_DEGRADED` `WARNING`, senza suono continuo al volante. Il testo dipende dalla classe, per esempio «Il telefono non rileva più il seggiolino durante il viaggio. Controlla il bambino appena puoi fermarti. Se scendi senza che il seggiolino sia di nuovo rilevato, Nido proverà ad avvisarti con un allarme.» con un cuscino, e «la clip del seggiolino» al posto di «il seggiolino» con una clip. Alla prima interruzione (a piedi, contesto sconosciuto o non aggiornato, sosta oltre `vehicleStopToleranceMs`, ripristino del processo) la valutazione passa a R6 e si apre `POSSIBLE_SEPARATION` `CRITICAL`; il `WARNING` diventa `SUPERSEDED`. Senza una sorgente del contesto di viaggio vale il paragrafo precedente (ALM-022, H-34).
 
 **Bluetooth spento o permesso revocato** durante una sessione producono prima `MONITORING_DEGRADED` (`WARNING`): per un tempo limitato una lettura innocua è plausibile, per esempio l'adulto ha spento il Bluetooth accanto al bambino. Dopo `localLossEscalationMs` la valutazione passa a R6 (RFC-003 §8.2) e si apre `POSSIBLE_SEPARATION` `CRITICAL`, con il motivo locale tra i secondari: il suono del telefono non dipende dal Bluetooth (H-03, D-08).
 
@@ -613,6 +616,10 @@ Salvo indicazione, policy di simulazione di §8.
 | ALM-T57 | Ricevuta `BLOCKED` per un `SESSION_CONFIRMATION`; ricevuta `BLOCKED` per il `WARNING` di batteria fuori sessione | `ALERT_PATH_COMPROMISED` aperto in entrambi i casi |
 | ALM-T58 | Policy con lo step `CRITICAL` sonoro a ritardo 0 limitato a `POSSIBLE_SEPARATION`; policy con `localAlertRetryMs = 0` | Entrambe rifiutate (§14) |
 | ALM-T59 | Incidente aperto, poi una nuova valutazione della stessa famiglia con altri motivi ed evidenze | `reasons`, `evidenceIds` e `latestAssessmentRevision` dell'ultima valutazione; `firstAssessmentRevision` invariata; `ALERT_UPDATE`; nessun nuovo incidente (INV-006) |
+| ALM-T60 | Sessione, valutazione `LINK_LOST_IN_TRANSIT` | `MONITORING_DEGRADED` `WARNING`; nessun `POSSIBLE_SEPARATION`, nessun suono continuo |
+| ALM-T61 | Come ALM-T60, poi `LINK_LOST_WITH_POSITIVE_HISTORY` per fine del viaggio | `POSSIBLE_SEPARATION` `CRITICAL` nella stessa riduzione, step critici dall'apertura; il `WARNING` è `SUPERSEDED` |
+| ALM-T62 | `RADIO_OFF` in viaggio oltre `localLossEscalationMs` (motivo da `RADIO_OFF` a `LINK_LOST_IN_TRANSIT`) | Lo stesso `MONITORING_DEGRADED` resta `ACTIVE`, nessun nuovo incidente, nessun `CRITICAL` |
+| ALM-T63 | Testi di `LINK_LOST_IN_TRANSIT` per cuscino e clip | Testi distinti per classe; mai «abbandono», mai rassicuranti |
 
 Testare inoltre sequenze casuali con clock virtuale, crash tra commit e consegna, retry e fallimenti dei provider finti. Misurare separatamente **latenza di rilevamento**, **latenza dell'intento**, **accettazione della piattaforma** e **presa visione umana**.
 
@@ -655,7 +662,7 @@ Tempi del simulatore (§8); profilo simulato con `connectSampleFresh = true`.
 ## 18. Decisioni proposte
 
 1. **Incident-centric:** un incidente per famiglia e identità di §5, non una notifica per evento BLE.
-2. **`POSSIBLE_SEPARATION` critico (SAF-007):** la perdita del collegamento con storia positiva è la principale rilevazione dell'architettura basata sul telefono e riceve un allarme urgente, senza dichiarare l'abbandono. Una causa locale lo rinvia solo per `localLossEscalationMs`.
+2. **`POSSIBLE_SEPARATION` critico (SAF-007):** la perdita del collegamento con storia positiva è la principale rilevazione dell'architettura basata sul telefono e riceve un allarme urgente, senza dichiarare l'abbandono. Una causa locale lo rinvia solo per `localLossEscalationMs`; un viaggio comune di telefono e seggiolino, in corso quando il collegamento cade, lo rinvia fino alla prima interruzione, con un `WARNING` (D-01, ALM-022).
 3. **Presa visione con riarmo:** la presa visione ferma il suono per un intervallo limitato; se il rischio persiste l'allarme riparte. Ogni ritorno ad `ACTIVE` e ogni ripristino riarmano.
 4. **Attestazione distinta e per dispositivo:** unica via di risoluzione quando manca una prova di assenza (clip, collegamento perso); vale per tutti gli incidenti del dispositivo.
 5. **Emissione normativa:** tabella transizione → intenti, audio e vibrazione continui e condivisi, chiave con sequenza d'emissione.
@@ -664,7 +671,7 @@ Tempi del simulatore (§8); profilo simulato con `connectSampleFresh = true`.
 
 ## 19. Questioni aperte
 
-- Valori di `ackHoldMs`, `emergencyAfterMs` e `localLossEscalationMs` per l'uso reale, da analisi dei rischi e prove di usabilità (H-15, H-23).
+- Valori di `ackHoldMs`, `emergencyAfterMs`, `localLossEscalationMs`, `vehicleStopToleranceMs`, `coTravelMinMs` e `motionMaxAgeMs` per l'uso reale, da analisi dei rischi e prove di usabilità (H-15, H-23).
 - Provider remoto, consenso e gestione dei contatti; costi e privacy.
 - Coordinamento multi-caregiver (RFC dedicata).
 - Semantica documentata dell'allarme hardware per i singoli prodotti.
@@ -680,3 +687,4 @@ Tempi del simulatore (§8); profilo simulato con `connectSampleFresh = true`.
 |---|---|---|
 | 0.1 | 2026-12-19 | Bozza iniziale. |
 | 0.2 | 2026-12-21 | `RiskFamily` esplicite; `POSSIBLE_SEPARATION` `CRITICAL` (prima `WARNING urgente`, livello inesistente); nessun incidente fuori sessione; ciclo di vita `ACTIVE` / `RESOLUTION_PENDING` / `RESOLVED`, con presa visione come attributo e senza `ESCALATING`/`CLOSED`; attestazione `ConfirmPhysicalCheck`; presa visione con riarmo; step relativi al livello raggiunto; `EMERGENCY` definito; intenti `SESSION_CONFIRMATION` e `ALERT_STOP`; `DeadlineReached` sostituito da `Tick` + `nextDeadlineAt`; contatti remoti fuori dalla 0.x; test ALM-T25…T36. Include i rilievi della revisione indipendente: requisiti ALM-016…019; classificazione per motivo principale e `localAlarm`; famiglie ammesse fuori sessione; identità per batteria, allarme hardware e percorso d'avviso; `armedAt`, riarmo al ritorno in `ACTIVE` e al ripristino; ingresso in `RESOLUTION_PENDING` che ferma audio e vibrazione; attestazione per dispositivo con qualunque sessione e riapertura dell'allarme hardware solo con un nuovo record; risoluzione per disattivazione; `SnoozeWarning` riservato e `warningSnoozeMaxMs` rimosso; step applicabili per livello e famiglia, `critical-0` diviso, `path-0`; continuità e condivisione di audio e vibrazione; intensità; tabella normativa di emissione; chiave con `intentSeq`; ricevute `FAILED` e `BLOCKED` senza ricorsione; obsolescenza e retention dell'outbox; ripristino senza contraddizioni; `AlarmState`, `AlarmDeviceContext`, `wallClockMs`; ordine canonico; elenco chiuso delle scadenze; validazione della policy; ALM-T06, T27 e T35 precisati; test ALM-T37…T50. Seconda verifica: ripristino con normalizzazione e riarmo anche dopo un cambio di boot, `ALERT_UPDATE` per gli incidenti non riarmati; riemissione degli allarmi continui interrotti (ALM-020) e intensità non decrescente (ALM-021); `RESOLUTION_PENDING` solo con `primaryCanReduceRisk`; nessun incidente di dispositivo con monitoraggio disabilitato o classe `RESEARCH_ONLY`; `MONITORING_DEGRADED` soppresso solo da un critico `ACTIVE`; allarme hardware attestato fino a una lettura non attiva; testo di R6 per classe; ordine delle transizioni nell'input; urgenza con candidati critici pendenti; `SESSION_CONFIRMATION` bloccato e retention; validazione della policy con `families = null` e `localAlertRetryMs`; `AlarmAuditRecord`; ALM-T18, T40, T42 precisati e ALM-T51…T59. Analisi: `scaffolding/analyses/2026-12-21-revisione-specifiche/`. |
+| 0.2 | 2026-12-22 | Decisioni del curatore (D-01…D-18) confermate, con D-01 modificata: perdita del collegamento in viaggio come `MONITORING_DEGRADED` `WARNING` fino alla fine del viaggio (ALM-022, test ALM-T60…T63). Stato `Accepted`. |

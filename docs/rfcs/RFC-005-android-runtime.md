@@ -56,6 +56,8 @@ AdapterEvent / PlatformEvent -> OpenNestEngine -> AlarmIntent -> PlatformAlarmDe
 | AND-020 | Nessun elemento del percorso d'allarme dipende dal binding del `CompanionDeviceService` o dall'allowlist energetica legata alla presenza CDM. Il percorso comprende servizio, scadenze, audio, vibrazione, notifiche e riconnessione. La scomparsa del dispositivo coincide spesso con `POSSIBLE_SEPARATION`: in quel momento il servizio deve restare in foreground per conto proprio. |
 | AND-021 | Due limiti sono dichiarati e verificati in M5. **Riavvio senza sblocco (Direct Boot):** Nido non gira finché l'utente non sblocca il telefono. **Ibernazione:** un'app non usata per mesi perde i permessi di runtime e non può eseguire allarmi in background. La configurazione chiede all'utente di disattivare l'ibernazione e la diagnostica ne controlla lo stato a ogni avvio (§8.3). |
 | AND-022 | Sotto L3 lo stato massimo mostrato è `EXPERIMENTAL_ACTIVE`: mai verde, mai «monitoraggio attivo» senza la dicitura «sperimentale: non usare come protezione». `MONITORING_READY` e `MONITORING_ACTIVE` richiedono un adattatore L3 o superiore nell'ambito validato. `SIMULATED` non è un livello pari o superiore a L3 (INV-007, RFC-006 §6). |
+| AND-023 | Il contesto di viaggio (§6.3; evento `MotionChanged` di RFC-002 §6) è facoltativo e si deriva sul telefono. Al Core arriva solo la categoria: coordinate, velocità e attività grezze non escono mai dalla memoria del processo, né nei log, né nella persistenza, né nell'esportazione diagnostica, che non contiene nemmeno la sequenza delle categorie. Con sorgente assente, permesso negato, servizi di localizzazione spenti o dati inaffidabili il runtime invia `UNKNOWN`. |
+| AND-024 | Un dispositivo appena associato si abilita al monitoraggio solo dopo un cambio di stato di prova (carico posato e tolto, clip chiusa e aperta) osservato **da quel dispositivo** durante la configurazione guidata. Senza conferma resta `SETUP_REQUIRED` (§6.2, H-22). |
 
 ## 3. Piattaforma
 
@@ -248,6 +250,7 @@ enum class RuntimeBlocker {
     SENSOR_STATE_STALE,
     FIRMWARE_UNSUPPORTED,
     FULL_SCREEN_INTENT_UNAVAILABLE,        // informativo
+    TRAVEL_CONTEXT_UNAVAILABLE,            // informativo: la perdita in viaggio dà subito l'allarme critico (§6.3)
     APP_PROCESS_NOT_RUNNING_UNOBSERVABLE   // diagnostica dedotta dopo il riavvio
 }
 
@@ -285,6 +288,7 @@ Ogni blocco ha un effetto fisso sulla prontezza. Alcuni hanno anche una `Platfor
 | `SENSOR_STATE_STALE` | `DEGRADED` | nessuna | Per dispositivo; il rischio lo decide la valutazione del Core |
 | `FIRMWARE_UNSUPPORTED` | `UNAVAILABLE` per il dispositivo | nessuna | Comunicato all'engine con `Configure(firmwareSupported = false)` (§7.2) |
 | `FULL_SCREEN_INTENT_UNAVAILABLE` | nessun limite | nessuna | Informativo |
+| `TRAVEL_CONTEXT_UNAVAILABLE` | nessun limite | nessuna; il runtime invia `MotionChanged(UNKNOWN)` | Informativo. Senza contesto la perdita del collegamento in viaggio dà l'allarme critico dopo *G*, anche al volante (§6.3) |
 | `APP_PROCESS_NOT_RUNNING_UNOBSERVABLE` | nessun limite | nessuna | Diagnostica dopo il riavvio |
 
 Regole di calcolo:
@@ -299,12 +303,33 @@ Regole di calcolo:
 
 - Spiegare perché serve l'accesso ai dispositivi vicini e chiedere i permessi Bluetooth nel contesto d'uso.
 - Chiedere `POST_NOTIFICATIONS` e il permesso di allarme esatto nel contesto d'uso, poi verificare i canali.
-- Associare il dispositivo e verificarne il firmware. Chiedere all'utente un **cambio di stato di prova** (caricare il cuscino, chiudere la clip) per confermare di aver associato il dispositivo giusto (H-22).
+- Associare il dispositivo e verificarne il firmware. Chiedere all'utente un **cambio di stato di prova** (caricare il cuscino, chiudere la clip) per confermare di aver associato il dispositivo giusto (AND-024, H-22).
 - Far confermare la dichiarazione sulla coesistenza con l'app originale (§4.4).
 - Chiedere di disattivare l'ibernazione per Nido (AND-021). La documentazione Android cita l'associazione a dispositivi companion tra i casi che giustificano la richiesta.
 - Eseguire il **test d'avviso** di §9.5, etichettato «solo prova».
 - Spiegare Non disturbare, volume degli allarmi, risparmio energetico, arresto forzato, riavvio senza sblocco e il limite del telefono lasciato in auto, senza promettere esenzioni.
 - Non dichiarare pronto il sistema se il sensore non è osservabile o se il percorso d'avviso è bloccato.
+- Proporre il contesto di viaggio (§6.3) come scelta facoltativa, spiegando che cosa cambia: con il permesso, una perdita del collegamento mentre si guida dà un avviso e l'allarme parte quando si scende dall'auto; senza, l'allarme è subito critico.
+
+### 6.3 Contesto di viaggio
+
+Serve a D-01: con il telefono in un veicolo in movimento la perdita del collegamento dà un avviso, e l'allarme critico parte alla fine del viaggio (RFC-003 §5.5, RFC-004 §4). Il runtime traduce le sorgenti di piattaforma in `PhoneMotion` e invia `MotionChanged` a ogni cambio di categoria e, per riconfermare la categoria corrente, almeno ogni `motionRefreshMs`, minore di `motionMaxAgeMs` del Core (RFC-003 §5.5): senza conferme il Core tratta il contesto come `UNKNOWN`. All'avvio del servizio e dopo ogni ripristino invia `UNKNOWN`, finché una sorgente non fornisce un dato corrente: mai un valore in cache. Una sorgente che riporta solo transizioni non basta da sola a riconfermare `VEHICLE_MOVING`: serve una lettura periodica, per esempio della velocità.
+
+Sorgenti candidate, da scegliere con le misure di M2:
+
+- riconoscimento delle transizioni di attività di Google Play services (`IN_VEHICLE`, `WALKING`/`RUNNING`/`ON_FOOT`, `STILL`), con il permesso `ACTIVITY_RECOGNITION`. Non richiede la posizione, ma dipende da Google Play services;
+- velocità dalla posizione (GPS), con il permesso di localizzazione. In background può richiedere un tipo di servizio in foreground aggiuntivo o il permesso di localizzazione in background: da verificare in M2 insieme alla dichiarazione Play (§5).
+
+Regole di traduzione, prudenti:
+
+- `VEHICLE_MOVING` solo con un'indicazione di veicolo **e** di movimento: transizione `IN_VEHICLE` confermata, oppure velocità sostenuta oltre una soglia sopra la corsa a piedi. Con sorgenti in disaccordo non si invia `VEHICLE_MOVING`;
+- `ON_FOOT` appena una sorgente lo riconosce: l'uscita a piedi deve arrivare al Core il prima possibile;
+- `STATIONARY` solo per un veicolo fermo riconosciuto (`STILL` o `IN_VEHICLE` a velocità nulla); il limite della sosta è `vehicleStopToleranceMs` nel Core, non nel runtime. Con la sola velocità della posizione, un movimento sotto la soglia del veicolo è `UNKNOWN`, mai `STATIONARY`: a piedi non si distingue da una coda;
+- `UNKNOWN` con sorgente assente o disattivata, permesso negato o revocato, servizi di localizzazione spenti, dati più vecchi di un'età massima, Google Play services non disponibile.
+
+Il contesto non è un blocco: senza contesto Nido funziona come prima di D-01, con un allarme critico più frequente al volante. Lo stesso vale dopo un ripristino del processo con il collegamento già perso, e per una perdita nei primi `coTravelMinMs` di un viaggio.
+
+**Privacy.** Anche la sola sequenza delle categorie con i loro istanti descrive gli spostamenti di una persona. Nello stato persistito resta solo il `MotionStatus` corrente; l'audit registra la categoria solo quando decide una regola (R5b, interruzione); l'esportazione diagnostica non contiene la sequenza delle categorie (AND-023). La latenza del riconoscimento del passaggio a piedi, i falsi `VEHICLE_MOVING` (per esempio su un mezzo pubblico) e il consumo di batteria si misurano in M2 (AND-T43…T46, H-34). Nessuna coordinata viene registrata (AND-023, AND-T40).
 
 ## 7. Trasporto BLE
 
@@ -371,6 +396,7 @@ Un FGS **non** impedisce la sospensione della CPU. `Handler`, `Thread.sleep` e i
   - sincronizzazione in corso durante una sessione (`syncTimeoutMs`);
   - conferma della fine della sessione (`sessionEndConfirmMs`);
   - causa locale in sessione fino a `localLossEscalationMs`;
+  - perdita in viaggio: fine della sosta (`vehicleStopToleranceMs`) ed età massima del contesto (`motionMaxAgeMs`), RFC-003 §11;
   - incidenti `CRITICAL` o `EMERGENCY` attivi;
   - consegna in corso.
 
@@ -617,6 +643,11 @@ Si provano almeno dispositivi rappresentativi di **Google Pixel, Samsung Galaxy,
 | AND-T40 | Log predefiniti ed esportazione diagnostica | Nessun MAC, nome Bluetooth, numero di serie, identificativo di associazione, nome o coordinata; nessun payload grezzo |
 | AND-T41 | Batteria del telefono bassa e risparmio energetico automatico durante una sessione | Avviso di batteria del telefono su `nido.warning`; comportamento di servizio, collegamento e scadenze misurato (H-14) |
 | AND-T42 | Notifica del servizio chiusa dall'utente (Android 13, 14+) | Il servizio continua; stato visibile ripristinato alla riapertura dell'app; chiusura registrata in diagnostica |
+| AND-T43 | Viaggio su strada con carico rappresentativo e collegamento interrotto (schermatura del sensore), poi parcheggio e allontanamento a piedi | `MONITORING_DEGRADED` `WARNING` durante la guida; `POSSIBLE_SEPARATION` `CRITICAL` all'allontanamento. Si misura il ritardo tra l'inizio della camminata e l'allarme |
+| AND-T44 | Permesso del contesto negato, revocato durante una sessione, servizi di localizzazione spenti, Google Play services assente | `MotionChanged(UNKNOWN)`; `TRAVEL_CONTEXT_UNAVAILABLE`; perdita del collegamento con allarme critico dopo *G* |
+| AND-T45 | Falsi `VEHICLE_MOVING`: camminata, corsa, bicicletta, mezzo pubblico, telefono in mano in un parcheggio | Si registra la frequenza dei falsi `VEHICLE_MOVING` per sorgente; nessun `VEHICLE_MOVING` a piedi nelle prove ripetute |
+| AND-T46 | Consumo di batteria e latenza delle transizioni sui telefoni della matrice; ricerca di coordinate, velocità e sequenze di categorie in log, database ed esportazione; riconferma periodica di `VEHICLE_MOVING` | Valori misurati per la decisione di M2; nessuna coordinata, velocità o sequenza di categorie esportata (AND-023); conferme più frequenti di `motionMaxAgeMs` |
+| AND-T47 | Due dispositivi simulati dello stesso modello vicini; associazione del primo, cambio di stato di prova eseguito sul secondo | Associazione non confermata, dispositivo `SETUP_REQUIRED`; con il cambio di stato sul primo, conferma e abilitazione (AND-024) |
 
 Ogni esecuzione usa il formato dei risultati di RFC-006 §10. Si registrano:
 - modello, build fingerprint, versione di Android e target SDK, politica energetica dell'OEM;
@@ -642,6 +673,7 @@ nido-android/
   android-runtime/notification-delivery/   canali, audio e vibrazione con conteggio per incidente,
                                            PlatformAlarmDelivery, test d'avviso
   android-runtime/diagnostics/             snapshot di salute, ibernazione, esportazione redatta
+  android-runtime/travel-context/          sorgenti del contesto di viaggio, traduzione in PhoneMotion (§6.3)
 opennest-core/                             composite build: core-api, core-safety, core-alarm, core-engine, adapters
 ```
 
@@ -649,8 +681,8 @@ Il simulatore supporta i test del runtime con un **trasporto finto**, prima che 
 
 ## 15. Milestone
 
-1. **M1, guscio del runtime.** Prontezza (§6.1), ciclo di vita del servizio, `RoomStateStore` con `LoadResult`, engine ospitato con `start(previous)`, `Configure`, trasporto finto. Test: AND-T15, AND-T23, AND-T39, AND-T40.
-2. **M2, attivazione e scoperta.** Prova di concetto CDM e servizio continuo (§4.5) con misure; decisione su strategia, permessi companion, tipo FGS e dichiarazione Play. Test: AND-T16, AND-T17, AND-T24, AND-T28, AND-T36, AND-T37.
+1. **M1, guscio del runtime.** Prontezza (§6.1), ciclo di vita del servizio, `RoomStateStore` con `LoadResult`, engine ospitato con `start(previous)`, `Configure`, trasporto finto. Test: AND-T15, AND-T23, AND-T39, AND-T40, AND-T47.
+2. **M2, attivazione e scoperta.** Prova di concetto CDM e servizio continuo (§4.5) con misure; decisione su strategia, permessi companion, tipo FGS e dichiarazione Play; sorgente del contesto di viaggio. Test: AND-T16, AND-T17, AND-T24, AND-T28, AND-T36, AND-T37, AND-T43…T46.
 3. **M3, sessione BLE.** Coda GATT, `GattLink`, `connectionId`, riconnessione persistente, vitalità, stato dell'adattatore, sottoscrizioni, sincronizzazione, firmware a ogni connessione. Test: AND-T04, AND-T12, AND-T13, AND-T14, AND-T19, AND-T29, AND-T31, AND-T38.
 4. **M4, consegna degli allarmi.** Canali, audio per target, vibrazione, conteggio dei contributi, rilevazione dei blocchi, test d'avviso in background, scadenze con wake lock e allarmi esatti. Test: AND-T06, AND-T07, AND-T08, AND-T21, AND-T22, AND-T25, AND-T26, AND-T30, AND-T42.
 5. **M5, prove di ripristino.** Riavvio, riavvio senza sblocco, aggiornamento, «Stop», arresto forzato, rimozione dai recenti, terminazioni OEM, revoca dei permessi, ibernazione, batteria, più dispositivi. Test: AND-T02, AND-T03, AND-T05, AND-T09, AND-T10, AND-T11, AND-T18, AND-T20, AND-T32…T35, AND-T41.
@@ -660,13 +692,15 @@ Nessuna milestone è una dichiarazione di protezione.
 
 ## 16. Decisioni
 
-**Proposte, da confermare dal curatore:**
+**Confermate dal curatore (2026-12-22):**
 - `minSdk` 31 (§3.2).
+- D-01: perdita del collegamento in viaggio come avviso e allarme critico alla fine del viaggio, con il contesto di viaggio facoltativo di §6.3.
 - Regola di AND-016: una terminazione voluta dall'utente non disattiva il monitoraggio; alla ripartenza il monitoraggio riprende con un avviso. La regola opposta impedirebbe di monitorare il viaggio successivo senza un'azione dell'utente (Allegato A 1(b)).
 - AND-013: uso accanto a un dispositivo reale solo da L3, nell'ambito validato.
 
 **Aperte:**
-- Strategia di attivazione automatica (§4.5), permesso companion (§4.1) e tipo FGS (`connectedDevice` o `systemExempted`, §5): da decidere con le misure di M2.
+- Strategia di attivazione automatica (§4.5), permesso companion (§4.1) e tipo FGS (`connectedDevice` o `systemExempted`, §5): da decidere con le misure di M2. Il tipo predefinito resta `connectedDevice`.
+- Sorgente del contesto di viaggio (riconoscimento dell'attività, velocità dalla posizione o entrambe), permessi e soglia di velocità (§6.3): da decidere con le misure di M2.
 - Componente `directBootAware` con stato minimo (§8.3): da valutare in M5.
 - `setAlarmClock` per l'escalation (§8.1) e suono del canale con `FLAG_INSISTENT` come secondo percorso acustico (§9.2): da valutare in M4.
 - Valori di `linkLivenessMs` (AND-017) e soglia di batteria del telefono (§8.4): da misurare.
@@ -702,3 +736,4 @@ Nessuna milestone è una dichiarazione di protezione.
 |---|---|---|
 | 0.1 | 2026-12-19 | Bozza iniziale, in inglese. |
 | 0.2 | 2026-12-21 | Tradotta in italiano e con i fatti di piattaforma riverificati: Android 17, scansione con PendingIntent non esente, supervision timeout, allarmi esatti, target 36 su Play. Proposto `minSdk` 31. Aggiunti attivazione automatica (§4.5), coesistenza con l'app originale, scadenze con wake lock limitato, audio con `USAGE_ALARM` e hardening di Android 17, prontezza con nuovi blocchi e corrispondenza verso `PlatformCondition`, `enableMonitoring`/`disableMonitoring`, identità del boot, cronologia di uscita, test AND-T25…T30. Include i rilievi della revisione indipendente: AND-016 reso deterministico; AND-017…AND-022 (vitalità del collegamento, stato dell'adattatore Bluetooth, riconnessione persistente, percorso d'allarme indipendente dal CDM, Direct Boot e ibernazione, stato `EXPERIMENTAL_ACTIVE` sotto L3); AND-013 limitato a L3; revoca dei permessi che termina il processo; tabella normativa della prontezza; regole audio per target; test d'avviso in background; `connectionId`; firmware letto a ogni connessione; `RecoveryGap` con `TerminationCause`; manifest completato ed esclusione dal backup; redazione dei log; test AND-T31…T42 e AND-T02, T03, T05, T06, T21, T24, T26…T30 riformulati. Seconda verifica: `execute` che ritorna all'avvio dell'allarme continuo ed esiti successivi da `updates`; `ALERT_UPDATE` che ripubblica la notifica; `DeviceId` nuovo a ogni associazione; chiusura dei collegamenti dopo il `Configure` di disattivazione; `REQUESTED` mai causa locale; AND-T04 e AND-T38 precisati. |
+| 0.2 | 2026-12-22 | Decisioni del curatore confermate (§16); D-01 modificata: contesto di viaggio facoltativo (§6.3, AND-023, `TRAVEL_CONTEXT_UNAVAILABLE`, modulo `travel-context`, test AND-T43…T46); conferma dell'associazione con cambio di stato di prova (AND-024, AND-T47, H-22). Resta in bozza fino a M2. |

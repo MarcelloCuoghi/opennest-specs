@@ -2,13 +2,13 @@
 
 | RFC | Titolo | Stato | Dipende da |
 |---|---|---|---|
-| [RFC-001](RFC-001-safety-model.md) | Safety Model | Draft 0.2 | — |
-| [RFC-002](RFC-002-device-capability-model.md) | Device Capability Model | Draft 0.2 | 001 |
-| [RFC-003](RFC-003-observation-lifecycle.md) | Observation Lifecycle & Safety Evaluation | Draft 0.2 | 001, 002 |
-| [RFC-004](RFC-004-alarm-policy.md) | Alarm Policy & Escalation | Draft 0.2 | 001–003 |
+| [RFC-001](RFC-001-safety-model.md) | Safety Model | Accepted 0.2 | — |
+| [RFC-002](RFC-002-device-capability-model.md) | Device Capability Model | Accepted 0.2 | 001 |
+| [RFC-003](RFC-003-observation-lifecycle.md) | Observation Lifecycle & Safety Evaluation | Accepted 0.2 | 001, 002 |
+| [RFC-004](RFC-004-alarm-policy.md) | Alarm Policy & Escalation | Accepted 0.2 | 001–003 |
 | [RFC-005](RFC-005-android-runtime.md) | Android Monitoring Runtime | Draft 0.2 | 001–004, 007 |
 | [RFC-006](RFC-006-validation-compliance.md) | Validation & Compliance | Draft 0.2 | 001–005, 007 |
-| [RFC-007](RFC-007-core-engine.md) | Core Engine & Ports | Draft 0.1 | 001–004 |
+| [RFC-007](RFC-007-core-engine.md) | Core Engine & Ports | Accepted 0.1 | 001–004 |
 
 ## Processo
 
@@ -35,5 +35,6 @@ Gli ID non si rinumerano mai: si deprecano.
 - Coordinamento multi-caregiver e più telefoni per dispositivo: fuori dalla serie 0.x (RFC-004 §12).
 - Semantica del collegamento per sensori solo advertising (RFC-002 §14).
 - Provider remoto per l'escalation ai contatti (RFC-004 §9).
-- Valori reali di grazia, sincronizzazione, conferma di fine sessione, grazia di ripristino, escalation della causa locale, presa visione ed escalation: solo dopo analisi dei rischi e misure (RFC-006 §8).
+- Valori reali di grazia, sincronizzazione, conferma di fine sessione, grazia di ripristino, escalation della causa locale, sosta in viaggio, presa visione ed escalation: solo dopo analisi dei rischi e misure (RFC-006 §8).
 - Strategia di attivazione automatica in background: presenza CDM o servizio sempre attivo, da decidere con le misure della milestone M2 (RFC-005 §4.5).
+- Sorgente del contesto di viaggio del telefono (riconoscimento dell'attività o velocità dalla posizione), permessi e latenza del passaggio a piedi: da decidere con le misure di M2 (RFC-005 §6.3, H-34).

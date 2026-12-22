@@ -1,6 +1,6 @@
 # OpenNest RFC-001: Safety Model
 
-**Stato:** Draft 0.2
+**Stato:** Accepted 0.2 (2026-12-22)
 **Progetto:** Nido / OpenNest
 **Data:** 2026-12-21
 **Dipende da:** —
@@ -23,6 +23,8 @@
 SAF-007 è la regola che governa la perdita del collegamento durante una sessione con presenza: o il telefono si è allontanato dal seggiolino (possibile abbandono) o il monitoraggio si è interrotto con il bambino a bordo. Entrambe le letture sono pericolose, quindi la risposta è un allarme urgente (RFC-004 §4), pur senza affermare che l'abbandono sia certo.
 
 Quando la perdita ha una causa locale al telefono (Bluetooth spento, permesso revocato) esiste anche una lettura innocua: l'adulto ha spento il Bluetooth accanto al bambino. Questa lettura resta plausibile solo per un tempo limitato (`localLossEscalationMs`) e solo finché la condizione è presente. Poi valgono di nuovo le due letture pericolose e la risposta diventa critica (RFC-003 §8.2, R4).
+
+Quando la perdita avviene **in viaggio**, cioè con telefono e seggiolino nello stesso veicolo in movimento (il collegamento era connesso per tutto il viaggio, durato almeno un tempo minimo), la prima lettura non è plausibile: l'adulto con il telefono sta viaggiando con il seggiolino. Resta la seconda, il monitoraggio interrotto con il bambino forse a bordo, e la risposta è un avviso (`WARNING`). Alla prima interruzione (l'adulto si allontana a piedi, il contesto diventa sconosciuto o non è confermato, la sosta supera un limite, il processo riparte) tornano entrambe le letture pericolose e la risposta diventa critica senza altra attesa. Una perdita durante una sosta, o un viaggio iniziato dopo la perdita, non la rinviano. Senza una sorgente del contesto di viaggio la risposta è sempre critica (RFC-003 §5.5, R5b; RFC-004 §4; D-01).
 
 ## 2. Dimensioni indipendenti
 
@@ -54,6 +56,7 @@ Regole di base:
 | Record d'ingresso | Osservazione o evento accettato dal Core, con identificativo, sequenza e istante di ricezione assegnati dal Core (RFC-003 §5). |
 | Evidenza | Interpretazione di un'osservazione al momento della valutazione, con la sua validità (`CURRENT`, `STALE`, `HISTORICAL`). |
 | Sessione di monitoraggio | Periodo, per un seggiolino, che inizia automaticamente con un'evidenza positiva e termina con un'evidenza di fine sessione confermata, con un'attestazione dell'utente o con la disattivazione o la rimozione dopo la revisione del rischio (RFC-003 §7, INV-010). |
+| Viaggio | Intervallo in cui il telefono risulta in un veicolo in movimento, comprese soste brevi (RFC-003 §5.5). Descrive il telefono, non il seggiolino: non prova la presenza né l'assenza del bambino. |
 | Valutazione (assessment) | Stato e motivi per un dispositivo, prodotti dal reducer di sicurezza. |
 | Incidente | Episodio di allarme identificabile, con livello, ciclo di vita e cronologia (RFC-004). |
 | Presa visione (acknowledgement) | L'utente dichiara di aver visto l'avviso. Non è una risoluzione. |
@@ -87,8 +90,8 @@ SafetyAssessment per dispositivo ─► incidenti, livelli, AlarmIntent
 | Livello | Risposta | Esempio |
 |---|---|---|
 | `INFO` | Interfaccia e log, nessun disturbo | Sessione avviata, seduta rilevata vuota |
-| `WARNING` | Notifica persistente con azione correttiva | Bluetooth spento durante una sessione (se persiste oltre `localLossEscalationMs` segue un allarme `CRITICAL` di possibile separazione), batteria del sensore scarica |
-| `CRITICAL` | Allarme locale urgente, visivo più acustico o aptico, continuo finché serve | Collegamento perso durante una sessione con presenza |
+| `WARNING` | Notifica persistente con azione correttiva | Bluetooth spento durante una sessione (se persiste oltre `localLossEscalationMs` segue un allarme `CRITICAL` di possibile separazione); collegamento perso in viaggio (alla fine del viaggio segue un allarme `CRITICAL`); batteria del sensore scarica |
+| `CRITICAL` | Allarme locale urgente, visivo più acustico o aptico, continuo finché serve | Collegamento perso durante una sessione con presenza, fuori da un viaggio |
 | `EMERGENCY` | Escalation aggiuntiva configurata, se disponibile | Allarme critico non risolto e senza presa visione oltre la soglia |
 
 La classificazione completa è in RFC-004 §4. Le soglie (grazia sul collegamento, ripetizioni, escalation) sono parametri di policy con valori solo di simulazione.
@@ -181,3 +184,4 @@ Il quadro normativo (D.M. 122/2019, art. 172 del Codice della strada, regolament
 |---|---|---|
 | 0.1 | 2026-12-19 | Bozza iniziale. |
 | 0.2 | 2026-12-21 | Principio SAF-007; tabella delle dimensioni con rimandi ai tipi normativi; glossario; invarianti INV-009…011; deprecazione dei tipi e dei test T01…T12 della 0.1; `SAFE` rinominato `EMPTY_OBSERVED`. Include i rilievi della revisione indipendente: avvertenza d'uso riformulata; SAF-007 con il caso della causa locale limitata nel tempo; limiti di piattaforma Android e stato illeggibile in §6; INV-004, INV-007 e INV-010 precisati; INV-012. Seconda verifica: INV-008 comprende la disattivazione dopo la revisione del rischio; test di riferimento per ogni invariante. Analisi: `scaffolding/analyses/2026-12-21-revisione-specifiche/`. |
+| 0.2 | 2026-12-22 | Decisioni del curatore (D-01…D-18) confermate, con D-01 modificata: SAF-007 applicato alla perdita del collegamento in viaggio (avviso fino alla fine del viaggio, poi allarme critico). Stato `Accepted`. |

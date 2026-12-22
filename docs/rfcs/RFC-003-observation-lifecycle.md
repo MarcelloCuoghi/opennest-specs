@@ -1,6 +1,6 @@
 # OpenNest RFC-003: Observation Lifecycle & Safety Evaluation
 
-**Stato:** Draft 0.2
+**Stato:** Accepted 0.2 (2026-12-22)
 **Progetto:** Nido / OpenNest
 **Data:** 2026-12-21
 **Dipende da:** RFC-001, RFC-002
@@ -45,6 +45,7 @@ Questa RFC decide **quale rischio è giustificato dalle evidenze**. Non decide s
 | OBS-016 | Una causa locale (radio spenta, permesso mancante) spiega una perdita solo finché la condizione di piattaforma è presente e solo per `localLossEscalationMs`; poi vale SAF-007 (§8.2, R4). |
 | OBS-017 | La fine di una sessione per evidenza richiede che l'evidenza resti corrente e diretta per `sessionEndConfirmMs` (§7.2). |
 | OBS-018 | Se lo stato persistito è illeggibile, ogni dispositivo abilitato riparte con una sessione presunta: la perdita di stato non produce mai uno stato rassicurante (§10.4). |
+| OBS-019 | Una perdita del collegamento è **in viaggio** solo se, quando avviene, il telefono è in un veicolo in movimento secondo un dato recente, e il collegamento era connesso per tutto il viaggio, durato almeno `coTravelMinMs`: telefono e seggiolino viaggiavano insieme. Allora dà `LINK_LOST_IN_TRANSIT`. Alla prima interruzione (a piedi, contesto sconosciuto o non aggiornato, sosta oltre `vehicleStopToleranceMs`, ripristino) vale SAF-007, senza altra grazia e per sempre per quella perdita (§5.5, R5b). |
 
 ## 2. Tempo
 
@@ -135,6 +136,9 @@ data class SafetyPolicy(
     val version: String,
     val recoveryGraceMs: Long,          // grazia dopo un ripristino o dopo la fine di una causa locale
     val localLossEscalationMs: Long,    // durata massima della lettura «causa locale» in sessione
+    val vehicleStopToleranceMs: Long,   // sosta massima che non interrompe un viaggio (§5.5)
+    val coTravelMinMs: Long,            // durata minima del viaggio con il collegamento connesso (§5.5)
+    val motionMaxAgeMs: Long,           // età massima del contesto di viaggio confermato (§5.5)
     val byProfile: Map<ProfileId, ProfilePolicy>
 )
 
@@ -146,7 +150,7 @@ data class ProfilePolicy(
 )
 ```
 
-La policy si valida al `Configure` (§12). Il profilo deve avere una `ProfilePolicy`, con un'età massima per ogni capacità `HEARTBEAT` o `READ_ON_DEMAND`; per `HEARTBEAT` l'età massima deve superare `heartbeatIntervalMs`. Altrimenti il `Configure` è rifiutato con `POLICY_MISSING`. Il reducer resta così totale (OBS-013).
+La policy si valida al `Configure` (§12). `vehicleStopToleranceMs`, `coTravelMinMs` e `motionMaxAgeMs` devono essere maggiori di zero. Il profilo deve avere una `ProfilePolicy`, con un'età massima per ogni capacità `HEARTBEAT` o `READ_ON_DEMAND`; per `HEARTBEAT` l'età massima deve superare `heartbeatIntervalMs`. Altrimenti il `Configure` è rifiutato con `POLICY_MISSING`. Il reducer resta così totale (OBS-013).
 
 **Valori iniziali solo per test sintetici e simulatore, NON per l'uso reale:**
 
@@ -158,6 +162,9 @@ La policy si valida al `Configure` (§12). Il profilo deve avere una `ProfilePol
 | `sessionEndConfirmMs` | 2 000 | Isteresi di fine sessione |
 | `recoveryGraceMs` | 10 000 | Riconnessione dopo un ripristino del processo o la riaccensione della radio |
 | `localLossEscalationMs` | 60 000 | Oltre questo tempo la causa locale non giustifica più un solo avviso |
+| `vehicleStopToleranceMs` | 30 000 | Sosta (semaforo, coda) oltre la quale un viaggio con il collegamento perso è finito |
+| `coTravelMinMs` | 60 000 | Viaggio con il collegamento connesso, molto oltre la portata BLE alla velocità di un veicolo |
+| `motionMaxAgeMs` | 30 000 | Oltre questa età senza conferma il contesto vale `UNKNOWN`; il runtime lo riconferma più spesso (RFC-005 §6.3) |
 
 Le grazie servono solo a classificare il collegamento: non ritardano una valutazione `DANGER` né un allarme hardware.
 
@@ -204,7 +211,7 @@ Per ogni `LinkChanged(state, cause, connectionId)`:
    - maggiore, oppure qualunque id con `runtimeConnectionId` nullo → nuovo tentativo, accettato.
 3. Transizioni:
    - **verso `CONNECTED`** da uno stato non connesso: `connectionSerial + 1`, `connectedSince = receivedAt`. Vengono azzerati `notConnectedSince`, `graceFrom`, `graceOrigin`, i fault e lo stato `DEGRADED` di ogni segnale e le chiavi di deduplica della connessione precedente;
-   - **da `CONNECTED`** a uno stato non connesso (compreso `CONNECTING` con un nuovo id): `notConnectedSince = graceFrom = receivedAt`, `graceOrigin = LOSS`, `lastLossCause = cause ?: UNKNOWN`, `connectedSince = null`. In sessione si apre `primaryGap`, se è assente (§7.1);
+   - **da `CONNECTED`** a uno stato non connesso (compreso `CONNECTING` con un nuovo id): `notConnectedSince = graceFrom = receivedAt`, `graceOrigin = LOSS`, `lastLossCause = cause ?: UNKNOWN`, `lostInTransit` secondo §5.5 (calcolato prima di azzerare `connectedSince`), `connectedSince = null`. In sessione si apre `primaryGap`, se è assente (§7.1);
    - **`CONNECTED` con un nuovo id mentre il collegamento è `CONNECTED`** (disconnessione non segnalata, H-25): si applica la regola «da `CONNECTED`» con causa `UNKNOWN` e subito dopo la regola «verso `CONNECTED`», con lo stesso `receivedAt`. I record della connessione precedente diventano storici;
    - **tra stati non connessi:** cambiano solo stato, `runtimeConnectionId` e, se presente, `lastLossCause`. Gli istanti restano invariati: un tentativo fallito non è una nuova perdita (H-26).
 
@@ -226,6 +233,43 @@ Per ogni `LinkChanged(state, cause, connectionId)`:
 | `CapabilityChanged(s, AVAILABLE)` | Cancella ogni fault e marcatura di `s` |
 
 `Fault` e `CapabilityChanged` accettati consumano una `ingressSequence`, che li ordina rispetto ai record. `FAULT` e `UNAVAILABLE` si cancellano con un record più recente di `s`, con `AVAILABLE` o con una nuova connessione; `DEGRADED` solo con `AVAILABLE` o con una nuova connessione. `Fault(UNSUPPORTED_FIRMWARE)` vale come gli altri fault: la classe cambia solo con un `Configure` del runtime (RFC-002 §7.1).
+
+### 5.5 Contesto di viaggio del telefono
+
+`MotionChanged` (RFC-002 §6) aggiorna `SafetyState.motion`, comune a tutti i dispositivi perché descrive il telefono:
+
+```kotlin
+data class MotionStatus(
+    val motion: PhoneMotion,                // UNKNOWN se il runtime non ha mai inviato un valore
+    val since: MonotonicInstant?,           // primo MotionChanged con questa categoria
+    val confirmedAt: MonotonicInstant?,     // ultimo MotionChanged con questa categoria
+    val travelSince: MonotonicInstant?      // inizio del viaggio in corso; null se nessun viaggio
+)
+```
+
+Il contesto è **recente** a un istante *t* se *t* < `confirmedAt + motionMaxAgeMs`; altrimenti vale `UNKNOWN`. Il telefono è **in viaggio** a *t* se il contesto è recente, `travelSince` non è nullo e `motion` è `VEHICLE_MOVING`, oppure `STATIONARY` con *t* < `since + vehicleStopToleranceMs`.
+
+Per ogni `MotionChanged` accettato, prima si chiudono le perdite in viaggio interrotte (sotto) con lo stato precedente a `receivedAt`, poi:
+
+- stessa categoria di `motion`: solo `confirmedAt = receivedAt`;
+- categoria diversa: `motion`, `since` e `confirmedAt` diventano la nuova categoria e `receivedAt`;
+- `VEHICLE_MOVING`: se con lo stato precedente il telefono era in viaggio a `receivedAt`, il viaggio continua; altrimenti `travelSince = receivedAt`;
+- `STATIONARY`: `travelSince` non cambia;
+- `ON_FOOT` o `UNKNOWN`: `travelSince = null`.
+
+**Classificazione della perdita.** Alla transizione «da `CONNECTED`» di §5.2, `lostInTransit` è vero solo se a `receivedAt` valgono tutte le condizioni:
+
+1. contesto recente con `motion = VEHICLE_MOVING`: una perdita durante una sosta non è in viaggio;
+2. `travelSince` non nullo e `connectedSince ≤ travelSince`: il collegamento era connesso per tutto il viaggio;
+3. `receivedAt − travelSince ≥ coTravelMinMs`: il viaggio con il collegamento connesso è durato abbastanza da escludere un telefono che si allontana in un altro veicolo.
+
+Le condizioni 2 e 3 sono l'evidenza che telefono e seggiolino viaggiavano insieme: alla velocità di un veicolo, due veicoli diversi escono dalla portata BLE in pochi secondi. Una perdita già in corso (tentativi falliti, ripristino) non è mai una nuova perdita e non diventa in viaggio.
+
+**Interruzione.** `lostInTransit` torna falso, e non torna più vero per quella perdita, al primo input con il telefono non in viaggio: `ON_FOOT`, `UNKNOWN`, contesto non recente, sosta oltre `vehicleStopToleranceMs`, oppure `ProcessRecovered` (§10.2). Le ultime due scadenze sono candidati di §11, quindi il `Tick` arriva anche senza nuovi input; per RFC-007 §4 un `Tick` scaduto si elabora prima dell'input successivo. Un nuovo `VEHICLE_MOVING` dopo l'interruzione non riapre il rinvio: è il caso dell'adulto che scende, cammina e riparte con un'altra auto lasciando il bambino nella prima (H-34). Torna a `CONNECTED`: `lostInTransit = false`.
+
+Una **perdita in viaggio** è una perdita con *L* non `CONNECTED`, `lostInTransit` vero **e** il telefono in viaggio a `now`. Così la valutazione non dipende dall'ordine in cui il reducer azzera `lostInTransit` nello stesso input.
+
+Il contesto non prova nulla sul seggiolino: rinvia soltanto la risposta critica di SAF-007, perché con il telefono e il seggiolino nello stesso veicolo in movimento la lettura «l'adulto si è allontanato dal seggiolino» non è plausibile. Resta la lettura «il monitoraggio si è interrotto con il bambino a bordo», alla quale risponde un avviso (RFC-004 §4). Senza sorgente del contesto (`UNKNOWN`) il comportamento è quello di R5 e R6.
 
 ## 6. Evidenze
 
@@ -274,7 +318,7 @@ Riferimento (`ref`) dell'identificativo, che è deterministico:
 | R2 | `SEPARATION_CONFIRMED` |
 | R3 | `HARDWARE_ALARM` del record `LocalAlarm` |
 | R4 | `PLATFORM_BLOCKED` della condizione locale scelta; evidenza positiva di `lastPositive`, se esiste |
-| R5, R6 | `LINK_INTERRUPTED` (R5) o `LINK_LOST` (R6); evidenza positiva di `lastPositive`, se esiste |
+| R5, R5b, R6 | `LINK_INTERRUPTED` (R5) o `LINK_LOST` (R5b, R6); evidenza positiva di `lastPositive`, se esiste |
 | R7 | `DEVICE_FAULT` del fault, con quel motivo; altrimenti l'evidenza di *P*, se esiste |
 | R8, R9, R10, R12, R13 | Evidenza di *P*, se esiste |
 | Motivi secondari | `BATTERY_LOW` del record; `PLATFORM_BLOCKED` per `ALERT_PATH_BLOCKED`, `RADIO_OFF`, `PERMISSION_MISSING`; `DEVICE_FAULT` del fault; nessuna per gli altri |
@@ -312,7 +356,8 @@ data class LinkStatus(
     val connectedSince: MonotonicInstant?,      // solo in CONNECTED
     val notConnectedSince: MonotonicInstant?,   // istante della perdita; null in CONNECTED
     val graceFrom: MonotonicInstant?,           // inizio della grazia corrente; null in CONNECTED
-    val graceOrigin: GraceOrigin?
+    val graceOrigin: GraceOrigin?,
+    val lostInTransit: Boolean                  // perdita classificata «in viaggio» e non ancora interrotta (§5.5)
 )
 
 /** In sessione: da quando il primario non è corrente e fino a quando i motivi restano transitori. */
@@ -355,6 +400,7 @@ data class DeviceSafetyMemory(
 data class SafetyState(
     val devices: Map<DeviceId, DeviceSafetyMemory>,           // iterata in ordine di DeviceId
     val platform: Map<PlatformCondition, MonotonicInstant>,   // condizione → presente da
+    val motion: MotionStatus,                                 // contesto di viaggio del telefono (§5.5)
     val retiredDevices: Set<DeviceId>,                        // rimossi, mai riusati
     val lastInputAt: MonotonicInstant?
 )
@@ -408,7 +454,7 @@ enum class ReasonCode {
     SESSION_STARTED, SESSION_END_PENDING, SESSION_ENDED_EMPTY, SESSION_ENDED_RESTRAINT_OPEN,
     SESSION_ENDED_BY_ATTESTATION, MONITORING_DISABLED, PROFILE_RESEARCH_ONLY,
     // osservabilità
-    LINK_INTERRUPTED, LINK_LOST_WITH_POSITIVE_HISTORY,
+    LINK_INTERRUPTED, LINK_LOST_WITH_POSITIVE_HISTORY, LINK_LOST_IN_TRANSIT,
     RADIO_OFF, PERMISSION_MISSING, SYNC_PENDING, SENSOR_STATE_UNKNOWN,
     OBSERVATION_STALE, NEGATIVE_EVIDENCE_UNVERIFIED,
     RESTART_RECOVERY, RECOVERY_GAP, STATE_LOST,
@@ -471,6 +517,7 @@ Notazione:
 - *G* è `linkLossGraceMs`.
 - `graceEnd` è `graceFrom + G` con `graceOrigin = LOSS`; `graceFrom + recoveryGraceMs` con `RECOVERY`; il minimo tra `graceFrom + recoveryGraceMs` e `notConnectedSince + localLossEscalationMs` con `LOCAL_CAUSE_CLEARED`.
 - **Perdita locale:** *L* non è `CONNECTED` ed è presente una condizione `TRANSPORT_PERMISSION_MISSING` o `RADIO_OFF` comparsa non oltre `notConnectedSince + G`. Una condizione comparsa dopo non spiega la perdita.
+- **Perdita in viaggio:** definita in §5.5.
 
 | # | Condizione | Stato | Motivo principale |
 |---|---|---|---|
@@ -480,6 +527,7 @@ Notazione:
 | R3 | `localAlarm = ACTIVE_CURRENT` | `ATTENTION_REQUIRED` | `HARDWARE_ALARM` |
 | R4 | Sessione, perdita locale, `now − notConnectedSince < localLossEscalationMs` | `ATTENTION_REQUIRED` | `PERMISSION_MISSING` se manca il permesso, altrimenti `RADIO_OFF` |
 | R5 | Sessione, *L* non `CONNECTED`, `now < graceEnd` e `now < primaryGap.transientUntil` | `ATTENTION_REQUIRED` | `LINK_INTERRUPTED` |
+| R5b | Sessione, perdita in viaggio | `ATTENTION_REQUIRED` | `LINK_LOST_IN_TRANSIT` |
 | R6 | Sessione, *L* non `CONNECTED` | `ATTENTION_REQUIRED` | `LINK_LOST_WITH_POSITIVE_HISTORY` |
 | R7 | Sessione, *L* `CONNECTED`, e classe `RESEARCH_ONLY` oppure *P* non corrente | `ATTENTION_REQUIRED` | Il primo che vale: `FIRMWARE_UNSUPPORTED` (classe `RESEARCH_ONLY` con `firmwareSupported = false`); `PROFILE_RESEARCH_ONLY` (classe `RESEARCH_ONLY` per il profilo); `DEVICE_FAULT` (fault `FAULT` o `UNAVAILABLE` sul primario); `OBSERVATION_STALE` (*P* della connessione corrente scaduto per età); `SYNC_PENDING` (`now < connectedSince + syncTimeoutMs` e `now < primaryGap.transientUntil`); `SENSOR_STATE_UNKNOWN` |
 | R8 | Sessione, *P* corrente con stato `UNKNOWN` | `ATTENTION_REQUIRED` | `SENSOR_STATE_UNKNOWN` |
@@ -494,6 +542,8 @@ Con una sessione aperta, R0 e R1 non si applicano: un dispositivo diventato non 
 
 R4 è limitato nel tempo. Oltre `localLossEscalationMs` la perdita locale passa a R6, cioè alla risposta critica di SAF-007, con il motivo locale tra i secondari. La lettura innocua («Bluetooth spento con l'adulto accanto al bambino») è plausibile solo per un tempo limitato (OBS-016).
 
+R5b, inserita dopo R5 senza rinumerare le regole, vale dopo la grazia e solo finché la perdita resta in viaggio (OBS-019). Una perdita locale in viaggio dà R4 fino a `localLossEscalationMs`, poi R5b se il viaggio continua. All'interruzione la grazia è di solito già trascorsa, quindi si passa subito a R6; se l'interruzione arriva entro *G* dalla perdita vale ancora R5 fino a `graceEnd`.
+
 ### 8.3 Motivi secondari
 
 Si aggiungono senza cambiare stato né motivo principale:
@@ -503,7 +553,7 @@ Si aggiungono senza cambiare stato né motivo principale:
 | `SESSION_STARTED` | Nella valutazione dell'input che avvia la sessione |
 | `SESSION_ENDED_*`, `MONITORING_DISABLED` | Nella valutazione dell'input che chiude la sessione, se non è già il motivo principale |
 | `RESTART_RECOVERY` | R5 o R6 con `graceOrigin = RECOVERY` |
-| `RADIO_OFF` / `PERMISSION_MISSING` | R6 dopo una perdita locale (stessa precedenza di R4) |
+| `RADIO_OFF` / `PERMISSION_MISSING` | R5b o R6 dopo una perdita locale (stessa precedenza di R4) |
 | `STATE_LOST` | Sessione con `origin = STATE_LOSS` |
 | `FIRMWARE_UNSUPPORTED` | R1 con `firmwareSupported = false` |
 | `BATTERY_LOW` | Ultimo record `Battery` con `low = true`, qualunque sia la validità |
@@ -517,6 +567,7 @@ Si aggiungono senza cambiare stato né motivo principale:
 - L'ordine è: rischio, osservabilità persa, operativo, rassicurante. Il rischio attivo prevale su ogni condizione di monitoraggio degradato.
 - Durante una sessione esiste per costruzione un'evidenza positiva (o una sessione presunta dopo una perdita di stato), quindi la perdita di osservabilità produce sempre `ATTENTION_REQUIRED`, mai `MONITORING_LOST` né uno stato rassicurante (INV-008).
 - Fuori sessione la non osservabilità è normale: il seggiolino è lontano dal telefono. `MONITORING_LOST` indica solo un punto cieco anomalo, cioè un ripristino dopo un intervallo non osservato oppure un dispositivo connesso il cui stato non è leggibile. Fuori sessione non apre incidenti (RFC-004 §4): un avviso a ogni fine viaggio o a ogni riavvio notturno sarebbe un falso allarme sistematico (H-15).
+- R5b non dichiara che il bambino sia a bordo e non è rassicurante: è `ATTENTION_REQUIRED`. Riduce solo l'urgenza finché telefono e seggiolino, per l'evidenza di §5.5, viaggiano nello stesso veicolo in movimento. Il rinvio non ha un limite di durata, ma richiede conferme continue del contesto: la prima sosta lunga, il primo passaggio a piedi o la prima conferma mancata lo chiudono per sempre. Il ritardo massimo dopo l'arrivo è il minimo tra il riconoscimento del passaggio a piedi, `vehicleStopToleranceMs` dall'inizio della sosta e `motionMaxAgeMs` dall'ultima conferma (H-34).
 - R6 non dichiara l'abbandono: dichiara che il telefono non vede più un seggiolino che risultava occupato (classe `OCCUPANCY`) o con la clip chiusa (classe `RESTRAINT`, che non prova la presenza). La risposta è dimensionata da RFC-004 secondo SAF-007.
 
 ## 9. Transizioni principali
@@ -532,6 +583,8 @@ Si aggiungono senza cambiare stato né motivo principale:
 | Tentativi di riconnessione falliti | `LINK_INTERRUPTED` | Invariato fino a `notConnectedSince + G`, poi R6 | §5.2, R6 |
 | Collegamento intermittente senza lettura | `MONITORING` | Transitorio fino a `primaryGap.transientUntil`, poi R6 o `SENSOR_STATE_UNKNOWN` | R5…R7 |
 | Bluetooth spento con sessione | `MONITORING` | `ATTENTION_REQUIRED` (`RADIO_OFF`), dopo `localLossEscalationMs` R6 | §5.3, R4, R6 |
+| Perdita del collegamento in viaggio | `MONITORING` | `LINK_INTERRUPTED` per *G*, poi `LINK_LOST_IN_TRANSIT` | §5.5, R5, R5b |
+| Fine del viaggio con collegamento perso (a piedi, contesto sconosciuto, sosta lunga) | `LINK_LOST_IN_TRANSIT` | `LINK_LOST_WITH_POSITIVE_HISTORY` | §5.5, R6 |
 | Bluetooth riacceso senza riconnessione | `RADIO_OFF` | `LINK_INTERRUPTED` per `recoveryGraceMs`, poi R6 | §5.3, R5, R6 |
 | Riconnessione con sessione, prima della lettura | `ATTENTION_REQUIRED` | `SYNC_PENDING`; oltre il limite cumulativo `SENSOR_STATE_UNKNOWN` | R7 |
 | Lettura fresca `LOAD_DETECTED` dopo la riconnessione | `ATTENTION_REQUIRED` | `MONITORING` (gli incidenti seguono RFC-004) | R10 |
@@ -559,11 +612,12 @@ Si aggiungono senza cambiare stato né motivo principale:
   - `notConnectedSince` resta quello salvato se il collegamento salvato non era `CONNECTED` e il boot è lo stesso; altrimenti diventa `now`;
   - fault, marcature `DEGRADED`, chiavi di deduplica ed `endCandidate` si azzerano;
   - in sessione un `primaryGap` salvato nello stesso boot resta invariato; altrimenti `primaryGap` riparte da `now` con `recoveryGraceMs` al posto di *G*;
-  - le condizioni di piattaforma restano quelle salvate finché il runtime non invia un nuovo `ConditionsChanged`. Nello stesso boot conservano il loro istante; con boot cambiato l'istante diventa `now`.
+  - le condizioni di piattaforma restano quelle salvate finché il runtime non invia un nuovo `ConditionsChanged`. Nello stesso boot conservano il loro istante; con boot cambiato l'istante diventa `now`;
+  - il contesto di viaggio (§5.5) riparte da `UNKNOWN`, con `since`, `confirmedAt` e `travelSince` nulli, e `lostInTransit` diventa falso per ogni dispositivo. L'intervallo non osservato poteva contenere il passaggio a piedi; dopo un ripristino con il collegamento già perso in viaggio non c'è più rinvio, anche al volante (H-34). Nello stesso boot il `primaryGap` salvato è già oltre `transientUntil`, quindi R5 non si applica e vale subito R6; con boot cambiato vale R5 per `recoveryGraceMs` e poi R6.
 
   Così un ripristino non riapre la finestra di R4 né il limite dei motivi transitori. Una revoca del permesso che termina il processo, o una serie di crash ravvicinati, non rinvia la risposta critica oltre OBS-015 e OBS-016.
 - I record precedenti diventano `HISTORICAL`.
-- Con sessione attiva: R5 per `recoveryGraceMs` e poi R6, finché una lettura fresca non riporta il dispositivo in R10. La grazia di ripristino è più lunga di *G* perché la riconnessione dopo un riavvio richiede più tempo: un crash durante la guida non deve produrre un allarme critico al volante (R1-25 della revisione).
+- Con sessione attiva: R5 per `recoveryGraceMs` e poi R6, finché una lettura fresca non riporta il dispositivo in R10. La grazia di ripristino è più lunga di *G* perché la riconnessione dopo un riavvio richiede più tempo: un crash durante la guida non deve produrre un allarme critico al volante (R1-25 della revisione). Se però il collegamento era già perso in viaggio, il ripristino chiude il rinvio di R5b (§5.5): l'intervallo non osservato non si può attribuire al viaggio, e nello stesso boot si passa subito a R6.
 - Senza sessione, con monitoraggio abilitato e classe idonea: `blindSinceRecovery = true`, cioè R11 finché il dispositivo non viene osservato.
 
 ### 10.3 Riavvio del telefono
@@ -592,7 +646,9 @@ I timer non sono eventi hardware. Il reducer restituisce `nextEvaluationAt`, il 
 3. sessione, *L* connesso e *P* non corrente: `connectedSince + syncTimeoutMs` e `primaryGap.transientUntil`;
 4. nessuna sessione, *L* connesso e *P* non corrente o `UNKNOWN`: `connectedSince + syncTimeoutMs`;
 5. ultimo record del primario e di `DEVICE_LOCAL_ALARM`, se `CURRENT` e con `HEARTBEAT` o `READ_ON_DEMAND`: `receivedAt + maxObservationAgeMs`;
-6. sessione con `endCandidate`: `endCandidate.since + sessionEndConfirmMs`.
+6. sessione con `endCandidate`: `endCandidate.since + sessionEndConfirmMs`;
+7. sessione, perdita in viaggio con `STATIONARY`: `motion.since + vehicleStopToleranceMs`;
+8. sessione, perdita in viaggio: `motion.confirmedAt + motionMaxAgeMs`.
 
 Contano solo i candidati strettamente successivi a `now` e dello stesso boot. L'urgenza della scadenza restituita è `CRITICAL_WINDOW` se almeno un candidato pendente, anche successivo al minimo, è di un dispositivo in sessione; altrimenti `NORMAL`. Così una scadenza normale più vicina non toglie il wake lock a una finestra critica successiva (RFC-005 §8.1). L'engine pianifica un `Tick` al minimo tra questa scadenza e quella dell'allarme (RFC-007 §4). Un `Tick` ricalcola validità e regole ma **non crea osservazioni**.
 
@@ -695,7 +751,7 @@ Niente nomi di bambini, posizione o payload BLE grezzi nei log predefiniti. Cons
 
 ## 14. Test di accettazione
 
-Salvo indicazione, profilo cuscino simulato con ordinamento `DEVICE_SEQUENCE`, `connectSampleFresh = true` e valori di §4.3.
+Salvo indicazione, profilo cuscino simulato con ordinamento `DEVICE_SEQUENCE`, `connectSampleFresh = true`, valori di §4.3 e nessun `MotionChanged` (contesto `UNKNOWN`, quindi nessuna perdita in viaggio).
 
 | ID | Scenario | Aspettativa |
 |---|---|---|
@@ -755,6 +811,18 @@ Salvo indicazione, profilo cuscino simulato con ordinamento `DEVICE_SEQUENCE`, `
 | OBS-T54 | `LinkChanged(CONNECTED)` con un nuovo id mentre il collegamento è `CONNECTED` | Perdita e nuova connessione con lo stesso `receivedAt`: `connectionSerial + 1`, *P* `HISTORICAL`, `SYNC_PENDING`, `primaryGap` aperto |
 | OBS-T55 | Sessione con primario utilizzabile, poi `Configure` che cambia profilo; poi record `UNKNOWN` | `primaryGap` aperto all'istante del `Configure`, mai assente mentre il primario non è utilizzabile; R7 transitorio al massimo fino a `transientUntil` |
 | OBS-T56 | Rimozione di un dispositivo, poi `Configure` con lo stesso `DeviceId` | Rifiutato `DEVICE_RETIRED`, stato invariato |
+| OBS-T57 | Sessione, collegamento connesso, `VEHICLE_MOVING` riconfermato per `coTravelMinMs`, poi `LinkChanged(DISCONNECTED, TIMEOUT)` | `lostInTransit` vero; `LINK_INTERRUPTED` fino a *G*, poi `LINK_LOST_IN_TRANSIT`; mai R6 finché il viaggio continua con conferme recenti |
+| OBS-T58 | Come OBS-T57, poi `MotionChanged(ON_FOOT)`; variante con `MotionChanged(UNKNOWN)` | R6 (`LINK_LOST_WITH_POSITIVE_HISTORY`) con lo stesso `receivedAt`, senza altra grazia |
+| OBS-T59 | Come OBS-T57, poi `STATIONARY`: (a) `VEHICLE_MOVING` prima di `vehicleStopToleranceMs`; (b) nessun input; (c) `VEHICLE_MOVING` dopo il limite | (a) R5b continua; (b) `Tick` a `since + vehicleStopToleranceMs` e R6; (c) R6 prima del nuovo input (`Tick` scaduto) e R6 dopo: il nuovo viaggio non riapre il rinvio |
+| OBS-T60 | Sessione, `VEHICLE_MOVING` → `STATIONARY`, poi perdita durante la sosta, poi `VEHICLE_MOVING` | `lostInTransit` falso: R5 e poi R6 (parcheggio e allontanamento) |
+| OBS-T61 | Sessione, perdita con `ON_FOOT` o con contesto `UNKNOWN`, poi `VEHICLE_MOVING` per più di `coTravelMinMs` | R5 e poi R6; un viaggio iniziato dopo la perdita non la rinvia (H-34) |
+| OBS-T62 | `VEHICLE_MOVING` da meno di `coTravelMinMs` alla perdita; variante: collegamento connesso dopo `travelSince` | `lostInTransit` falso in entrambi i casi: R5 e poi R6 (seconda auto, telefono che si allontana in un altro veicolo) |
+| OBS-T63 | Come OBS-T57, poi nessuna conferma del contesto | `Tick` a `confirmedAt + motionMaxAgeMs` e R6 |
+| OBS-T64 | Sessione in R5b, poi `ProcessRecovered` nello stesso boot e `VEHICLE_MOVING` subito dopo; variante con boot cambiato | Contesto `UNKNOWN`, `lostInTransit` falso. Stesso boot: R6 subito (`primaryGap` salvato già scaduto). Boot cambiato: R5 per `recoveryGraceMs`, poi R6 |
+| OBS-T65 | Sessione in viaggio da `coTravelMinMs`, `ConditionsChanged{RADIO_OFF}` | R4 fino a `localLossEscalationMs`, poi R5b con `RADIO_OFF` tra i secondari; R6 all'interruzione |
+| OBS-T66 | Nessun `MotionChanged` (sorgente assente), stessi input di OBS-T57 | Comportamento identico a OBS-T04: R6 dopo *G* |
+| OBS-T67 | `MotionChanged` ripetuto con la stessa categoria; `MotionChanged` senza sessione | Solo `confirmedAt` cambia; nessun cambiamento di valutazione; fuori sessione nessun effetto |
+| OBS-T68 | Perdita e `MotionChanged(VEHICLE_MOVING)` con lo stesso `receivedAt`, in entrambi gli ordini di arrivo | La classificazione usa lo stato al momento della transizione «da `CONNECTED`»: con il `MotionChanged` dopo la perdita il viaggio è nuovo e `lostInTransit` è falso |
 
 Aggiungere test property-based sugli invarianti di RFC-001 §7 e test model-based su sequenze casuali di connessione, seduta, clip, fault, condizioni di piattaforma, riavvio e tick.
 
@@ -831,3 +899,4 @@ Variante: 05:40 ConditionsChanged{}     -> LINK_INTERRUPTED fino a 05:50, poi LI
 |---|---|---|
 | 0.1 | 2026-12-19 | Bozza iniziale. |
 | 0.2 | 2026-12-21 | `MonotonicInstant`; validità calcolata al posto del ciclo di vita memorizzato; freschezza per `UpdateMode` (chiude la questione dei sensori event-driven); record d'ingresso con istante assegnato dal Core; sessione di monitoraggio automatica; procedura di decisione R0…R14 senza alternative; `SAFE` → `EMPTY_OBSERVED`; `ReasonCode` completati; `nextEvaluationAt`; revisione solo su cambiamento; OBS-T05, T08, T11 ridefiniti; test OBS-T21…T34. Include i rilievi della revisione indipendente: requisiti OBS-014…018; `elapsedSince`, `Deadline` e confini inclusivi; controllo del clock solo nel reducer; `RejectReason` completati; deduplica per connessione con rinnovo, `SEQUENCE_CONFLICT`, epoche ritirate; `connectionId`/`connectionSerial`; transizioni di collegamento reali; condizioni locali che forzano la disconnessione e che, alla scomparsa, avviano la grazia di ripristino; `PrimaryGap`; ciclo di vita di fault e disponibilità; identificativi deterministici; sessione con origine, isteresi `sessionEndConfirmMs` e sessione presunta per stato illeggibile; `primaryReason`, `localAlarm`, `SessionEvent`; R4 limitato da `localLossEscalationMs`; R0/R1 solo senza sessione; R7 con `FIRMWARE_UNSUPPORTED`; `NO_ACTIVE_SESSION` al posto dei motivi vuoti; motivi secondari in tabella; `recoveryGraceMs`; elenco chiuso delle scadenze; semantica completa di `Configure`; precondizioni dei test precisate; test OBS-T35…T49; esempio D. Seconda verifica: `primaryCanReduceRisk` nella valutazione; grazia dopo la fine della causa locale solo per le perdite locali e limitata da `localLossEscalationMs`; ripristino nello stesso boot che conserva istanti e `primaryGap`; primario utilizzabile e `primaryGap` sempre presente quando non lo è; ordine dei `LinkChanged` con lo stesso id e connessione nuova senza disconnessione; `PROFILE_RESEARCH_ONLY` in R7; `DEVICE_RETIRED`; urgenza con candidati critici pendenti; evidenze per regola; `SafetyAuditRecord`; test OBS-T25, T37, T41, T44, T48 precisati e OBS-T50…T56. Analisi: `scaffolding/analyses/2026-12-21-revisione-specifiche/`. |
+| 0.2 | 2026-12-22 | Decisioni del curatore (D-01…D-18) confermate, con D-01 modificata: perdita del collegamento in viaggio (contesto di viaggio del telefono, §5.5, `PhoneMotion`, `vehicleStopToleranceMs`, R5b, revisione indipendente applicata: `LINK_LOST_IN_TRANSIT`, OBS-019, `lostInTransit` con evidenza di viaggio comune (`coTravelMinMs`), contesto con età massima (`motionMaxAgeMs`), nessun rinvio dopo un ripristino; test OBS-T57…T68). Stato `Accepted`. |

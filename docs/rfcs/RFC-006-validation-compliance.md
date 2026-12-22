@@ -77,7 +77,7 @@ Fonti UE: [EUR-Lex 2023/988](https://eur-lex.europa.eu/legal-content/IT/ALL/?uri
 
 | ID | Fonte | Obbligo / aspetto | Evidenza richiesta | Riferimenti di progetto | Gate |
 |---|---|---|---|---|---|
-| REG-01 | All. A 1(a), art. 1 lett. b) | Segnalare l'abbandono all'allontanamento del conducente | Test end-to-end su scenari reali | RFC-004 (`POSSIBLE_SEPARATION`), ALM-T02, ALM-T37, VAL-03, VAL-21, VAL-25, VAL-35 | G3 |
+| REG-01 | All. A 1(a), art. 1 lett. b) | Segnalare l'abbandono all'allontanamento del conducente | Test end-to-end su scenari reali | RFC-004 (`POSSIBLE_SEPARATION`), ALM-T02, ALM-T37, ALM-T61, VAL-03, VAL-21, VAL-25, VAL-35, VAL-42 | G3 |
 | REG-02 | All. A 1(b) | Attivazione automatica a ogni utilizzo | Test di avvio viaggio ripetuto senza azioni dell'utente | RFC-003 §7.2, OBS-T21, RFC-005 §4.5, AND-T24, AND-T28, AND-T36 | G3 |
 | REG-03 | All. A 1(c) | Conferma dell'avvenuta attivazione | Verifica di un segnale percepibile, anche con il servizio avviato dal background | RFC-004 (`SESSION_CONFIRMATION`), ALM-T25; prova Android in background: AND-T28, AND-T21 (RFC-005 §13) | G3 |
 | REG-04 | All. A 1(d) | Segnale tempestivo visivo + acustico o visivo + aptico | Misure di latenza e percepibilità | ALM-014, ALM-T02, ENG-T19, RFC-005 §9, AND-T08, AND-T21, AND-T26, VAL-20, VAL-21, VAL-31…VAL-33, VAL-41 | G3 |
@@ -114,14 +114,14 @@ La gravità registrata è una proposta iniziale; la conferma il revisore di sicu
 
 ## 5. Registro degli hazard
 
-Il registro versionato [`docs/safety/hazard-register.yaml`](../safety/hazard-register.yaml) è l'**unica fonte** del testo degli hazard (H-01…H-33): le RFC e gli altri documenti ne citano solo gli ID, senza riscriverne scenario o mitigazioni.
+Il registro versionato [`docs/safety/hazard-register.yaml`](../safety/hazard-register.yaml) è l'**unica fonte** del testo degli hazard (H-01…H-34): le RFC e gli altri documenti ne citano solo gli ID, senza riscriverne scenario o mitigazioni.
 
 Indice per area, solo per orientarsi:
 
 | Area | Hazard |
 |---|---|
 | Sensore e semantica delle osservazioni | H-01, H-02, H-06, H-12, H-18, H-19, H-29 |
-| Collegamento BLE | H-03, H-21, H-25, H-26, H-28 |
+| Collegamento BLE | H-03, H-21, H-25, H-26, H-28, H-34 |
 | Ordinamento, persistenza e ripristino | H-07, H-08, H-09, H-24, H-30 |
 | Piattaforma Android | H-04, H-20, H-31, H-32 |
 | Consegna e percezione dell'allarme | H-05, H-27, H-33 |
@@ -245,7 +245,7 @@ Non si fissano percentuali di affidabilità o tempi massimi per l'uso reale senz
 
 ## 9. Matrice di test di validazione
 
-Il registro versionato è [`docs/validation/test-matrix.yaml`](../validation/test-matrix.yaml) (VAL-01…41, almeno uno per hazard). Ogni VAL è una prova sul sistema integrato o sull'hardware; i test unitari e di integrazione delle altre RFC (`related_tests`) ne sono il prerequisito, non il sostituto.
+Il registro versionato è [`docs/validation/test-matrix.yaml`](../validation/test-matrix.yaml) (VAL-01…42, almeno uno per hazard). Ogni VAL è una prova sul sistema integrato o sull'hardware; i test unitari e di integrazione delle altre RFC (`related_tests`) ne sono il prerequisito, non il sostituto.
 
 Ogni voce ha precondizioni, passi, esito atteso con stati e motivi di RFC-003 e RFC-004, criterio di accettazione e test collegati. Un criterio `TBD-G3` è una soglia che i revisori fissano prima della campagna di prova (§7, G3). VAL-03, VAL-04 e VAL-05 coprono più cause diverse e sono stati divisi senza rinumerare: i nuovi scenari sono VAL-25…VAL-33.
 
@@ -387,3 +387,4 @@ opennest-specs/docs/
 |---|---|---|
 | 0.1 | 2026-12-19 | Bozza iniziale. |
 | 0.2 | 2026-12-21 | Fonti normative riverificate: obbligo d'uso dell'art. 172 CdS, definizione dell'art. 1, art. 3 lett. b) completa, lettera e) dell'Allegato A, obblighi dell'art. 5, CRA e D.Lgs. 211/2026, GPSR senza attribuzioni non sostenute dal testo; link Normattiva sostituito. REG-10…13. H-13 riscritto, H-19…H-24. Livelli L0…L4 legati ai gate, nessuna prova con bambini. Nuove metriche di latenza. DoD del prototipo allineata a RFC-007. Include i rilievi della revisione indipendente: registro degli hazard come unica fonte, con catena causale, gravità, incertezza, requisiti, test e rischio residuo, e nuovi H-25…H-33; matrice VAL con precondizioni, passi, esito, accettazione e test collegati, VAL-03/04/05 divisi in VAL-25…VAL-33 e nuovi VAL-34…VAL-41; formato unico dei risultati per VAL e AND-T, con regole di privacy; checklist G0 con i campi di semantica e trasporto; eccezione di coesistenza solo da L3; etichette di maturità allineate a `MaturityLevel`; REG-05 esteso al telefono; liste di comunicazione completate; ruoli e criteri tradotti. Seconda verifica: rimandi di REG-02 e REG-04 completati. |
+| 0.2 | 2026-12-22 | Decisioni del curatore confermate; D-01 modificata: hazard H-34 (contesto di viaggio), VAL-42, REG-01 aggiornato. Resta in bozza fino a G0. |

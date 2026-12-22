@@ -1,6 +1,6 @@
 # OpenNest RFC-007: Core Engine & Ports
 
-**Stato:** Draft 0.1
+**Stato:** Accepted 0.1 (2026-12-22)
 **Progetto:** Nido / OpenNest
 **Data:** 2026-12-21
 **Dipende da:** RFC-001, RFC-002, RFC-003, RFC-004
@@ -170,7 +170,7 @@ Per ogni input estratto dalla coda (ENG-011):
 5. **Allarme:** chiamate a `reduceAlarm` in quest'ordine, tutte con gli stessi `now` e `wallClockMs`:
    1. `RuntimeRecovered`, solo nel ciclo di ripristino;
    2. `UserAction` o `DeliveryResult`, se l'input li contiene;
-   3. `PlatformChanged`, se l'input è un `ConditionsChanged`;
+   3. `PlatformChanged`, se l'input è un `ConditionsChanged`. Un `MotionChanged` (contesto di viaggio) va solo a `reduceSafety`: all'allarme arriva tramite le valutazioni cambiate;
    4. `DeviceRemoved` per ogni dispositivo rimosso;
    5. `AssessmentChanged` per ogni valutazione cambiata, in ordine di `DeviceId`, ciascuna con i `SessionEvent` del proprio dispositivo;
    6. `Tick`, sempre per ultimo.
@@ -305,3 +305,4 @@ data class AuditEnvelope(
 | Versione | Data | Modifiche |
 |---|---|---|
 | 0.1 | 2026-12-21 | Prima bozza: colma l'assenza, nelle RFC 0.1, di un contratto di orchestrazione tra reducer, persistenza ed effetti. Include i rilievi della revisione indipendente: `LoadResult`, `PersistedState` unica fonte, `StateCommit` come snapshot completo, `RecoveryGap` e `TerminationCause` in core-api, `DeliveryOutcome`; `DeadlineScheduler` con urgenza e callback; costruttore con `CoroutineScope`, `submit` atomico e ammesso prima di `start`, `close()`, `EnginePhase`; ordine canonico per input con `Tick` di recupero; controllo degli incidenti per la disattivazione; esecuzione degli effetti per corsia; commit fallito con ritentativo; stato illeggibile con sessioni presunte; `AuditEnvelope`; requisiti ENG-011…014; ENG-T10 cambiato; test ENG-T12…T19. Seconda verifica: `AlertDelivery.updates` e ENG-015; `Tick` di recupero confrontato con `receivedAt`; urgenza maggiore tra i reducer; chiave in `inFlight` fino al commit della ricevuta; ordine dell'host alla disattivazione; `ProcessRecovered` con `receivedAt`; ENG-T04 e ENG-T12 precisati, ENG-T20…T23. |
+| 0.1 | 2026-12-22 | Decisioni del curatore confermate; `MotionChanged` instradato solo a `reduceSafety` (D-01). Stato `Accepted`. |

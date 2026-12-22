@@ -1,6 +1,6 @@
 # OpenNest RFC-002: Device Capability Model
 
-**Stato:** Draft 0.2
+**Stato:** Accepted 0.2 (2026-12-22)
 **Progetto:** Nido / OpenNest
 **Data:** 2026-12-21
 **Dipende da:** RFC-001
@@ -268,7 +268,11 @@ sealed interface PlatformEvent {
         val connectionId: Long          // DEV-013
     ) : PlatformEvent
     data class ConditionsChanged(val conditions: Set<PlatformCondition>) : PlatformEvent   // insieme completo
+    data class MotionChanged(val motion: PhoneMotion) : PlatformEvent   // contesto di viaggio del telefono
 }
+
+/** Movimento del telefono, non del seggiolino. Solo una categoria: mai coordinate né velocità. */
+enum class PhoneMotion { VEHICLE_MOVING, STATIONARY, ON_FOOT, UNKNOWN }
 
 enum class RuntimeAvailability { AVAILABLE, DEGRADED, UNAVAILABLE }
 enum class LinkState { CONNECTING, CONNECTED, DISCONNECTED, UNAVAILABLE }
@@ -288,6 +292,7 @@ enum class PlatformCondition {
 - `BACKGROUND_EXECUTION_RESTRICTED` compromette il percorso d'avviso: il Core lo tratta come `ALERT_PATH_BLOCKED` (RFC-003 §8.3).
 - La batteria non è un `FaultCode`: è il segnale `DEVICE_BATTERY`.
 - `PlatformCondition` è la vista neutra, indipendente da Android, delle condizioni che il runtime rileva (RFC-005 §6).
+- `MotionChanged` descrive il telefono e non il seggiolino: non è un'osservazione e non prova né la presenza né l'assenza del bambino. Il runtime lo deriva da riconoscimento dell'attività o velocità della posizione (RFC-005 §6.3). Invia `UNKNOWN` quando la sorgente manca, è disattivata o non è affidabile, e un nuovo `MotionChanged` a ogni cambiamento di categoria. Il Core lo usa solo per rinviare la risposta critica a una perdita del collegamento avvenuta in viaggio (RFC-003 §5.5, D-01).
 
 ## 7. Contratto dell'adattatore e porta di trasporto
 
@@ -524,3 +529,4 @@ Iniziare con i profili simulati di cuscino e clip prima di integrare hardware re
 |---|---|---|
 | 0.1 | 2026-12-19 | Bozza iniziale. |
 | 0.2 | 2026-12-21 | Requisiti con ID `DEV-`; `CapabilityAccess` senza `UNAVAILABLE`; `DeviceProfile` con semantica di aggiornamento, stato dopo la connessione, ordinamento e requisiti di trasporto; segnale derivato dal valore; l'istante di ricezione esce da `DeviceObservation`; eventi separati tra adattatore e piattaforma; porta `GattLink`; classe `RESEARCH_ONLY` derivata; maturità unificata su L0…L4; test CAP-13…17. Include i rilievi della revisione indipendente: enum di tassonomia; `DEV-012` (`connectSampleFresh`) e `DEV-013` (`connectionId`); validazione del profilo; capacità come mappa per segnale; `adapterVersion`; `dedupKey` unica per emissione; `LinkChanged` con `connectionId` e causa facoltativa e solo informativa; `ConditionsChanged` con insieme completo; `Identification` sealed e identificazione a ogni connessione; contratto delle coroutine; tipi di supporto di `GattLink` provvisori; classe condizionata all'ordinamento; `isOperational()`; CAP-08 spostato su AND-T05; CAP-01, 04, 09, 10, 12 precisati; test CAP-18…22. Seconda verifica: `DeviceId` mai riusato; rimando a RFC-003 §8.3 corretto. Analisi: `scaffolding/analyses/2026-12-21-revisione-specifiche/`. |
+| 0.2 | 2026-12-22 | Decisioni del curatore confermate; D-01 modificata: `PlatformEvent.MotionChanged` e `PhoneMotion`, contesto di viaggio del telefono. Stato `Accepted`. |
