@@ -4,7 +4,8 @@
 - **Tipologia:** cuscino con sensore di peso
 - **Produttore:** UnipolTech S.p.A. (Gruppo Unipol); modello ALFAEVO PAD01 [Libretto, §8]
 - **Adattatore:** `opennest-core/adapters/qshino` (vuoto)
-- **Ultimo aggiornamento:** 2026-12-21
+- **Ultimo aggiornamento:** 2026-12-22
+- **Priorità:** primo dispositivo per il gate G0 (decisione del curatore, 2026-12-22). Poiché due smartphone non possono connettersi insieme allo stesso cuscino [FAQ], le prove si fanno solo su un cuscino di ricerca, mai su uno che protegge un bambino (H-13, RFC-005 §4.4).
 
 ## Hardware documentato dal produttore
 

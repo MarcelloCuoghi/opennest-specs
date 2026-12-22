@@ -686,7 +686,7 @@ Il simulatore supporta i test del runtime con un **trasporto finto**, prima che 
 3. **M3, sessione BLE.** Coda GATT, `GattLink`, `connectionId`, riconnessione persistente, vitalità, stato dell'adattatore, sottoscrizioni, sincronizzazione, firmware a ogni connessione. Test: AND-T04, AND-T12, AND-T13, AND-T14, AND-T19, AND-T29, AND-T31, AND-T38.
 4. **M4, consegna degli allarmi.** Canali, audio per target, vibrazione, conteggio dei contributi, rilevazione dei blocchi, test d'avviso in background, scadenze con wake lock e allarmi esatti. Test: AND-T06, AND-T07, AND-T08, AND-T21, AND-T22, AND-T25, AND-T26, AND-T30, AND-T42.
 5. **M5, prove di ripristino.** Riavvio, riavvio senza sblocco, aggiornamento, «Stop», arresto forzato, rimozione dai recenti, terminazioni OEM, revoca dei permessi, ibernazione, batteria, più dispositivi. Test: AND-T02, AND-T03, AND-T05, AND-T09, AND-T10, AND-T11, AND-T18, AND-T20, AND-T32…T35, AND-T41.
-6. **M6, validazione per dispositivo.** Adattatori di ricerca Chicco Easy-Tech e UnipolTech Qshino, poi evidenze di laboratorio (AND-T01, AND-T27). Si lavora solo su banco di prova, senza bambini e mai su un dispositivo in uso reale (AND-013).
+6. **M6, validazione per dispositivo.** Adattatori di ricerca UnipolTech Qshino (primo dispositivo per il G0, decisione del curatore) e Chicco Easy-Tech, poi evidenze di laboratorio (AND-T01, AND-T27). Si lavora solo su banco di prova, senza bambini e mai su un dispositivo in uso reale (AND-013).
 
 Nessuna milestone è una dichiarazione di protezione.
 

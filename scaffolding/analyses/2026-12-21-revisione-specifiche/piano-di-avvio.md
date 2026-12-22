@@ -48,7 +48,7 @@ Milestone di RFC-005 §15, nell'ordine:
 
 ## In parallelo: ricerca sul primo dispositivo
 
-In `opennest-research`, per Chicco Easy-Tech o Qshino, da fare **prima** di investire in un adattatore reale:
+In `opennest-research`, per UnipolTech Qshino (scelto dal curatore il 2026-12-22; poi Chicco Easy-Tech), da fare **prima** di investire in un adattatore reale:
 
 1. **Coesistenza con l'app originale** (H-13, RFC-005 §4.4): se il dispositivo accetta una sola centrale, l'uso accanto al sistema conforme è escluso e va dichiarato.
 2. `UpdateMode`, `StateOnConnect` e `OrderingGuarantee` (DEV-008) e `connectSampleFresh` (DEV-012): senza uno stato leggibile dopo la connessione il profilo non è idoneo alla sessione; senza un campione fresco alla connessione la prima lettura non riduce il rischio.

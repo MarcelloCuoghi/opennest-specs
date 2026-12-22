@@ -128,7 +128,7 @@ Scelte di progetto che la revisione 0.2 propone e che spettano al curatore. Ognu
 
 Le decisioni D-10…D-18, nate dalla revisione finale e dalla seconda verifica, sono in [`review-finale.md`](review-finale.md#nuove-decisioni-da-confermare).
 
-**Esito (2026-12-22).** Il curatore ha confermato D-02…D-18 e le altre proposte, e ha modificato D-01 come sopra. RFC-001…004 e RFC-007 sono `Accepted`; RFC-005 e RFC-006 restano in bozza fino a M2 e G0. Restano da decidere il primo dispositivo per il G0 e il revisore safety.
+**Esito (2026-12-22).** Il curatore ha confermato D-02…D-18 e le altre proposte, e ha modificato D-01 come sopra. RFC-001…004 e RFC-007 sono `Accepted`; RFC-005 e RFC-006 restano in bozza fino a M2 e G0. Primo dispositivo per il G0: UnipolTech Qshino; revisore di sicurezza per la 0.x: il curatore.
 
 ## Conclusioni e raccomandazione
 
@@ -142,5 +142,5 @@ Raccomandazione: dopo la conferma delle decisioni D-01…D-18, portare RFC-001�
 
 - [x] Il curatore conferma o modifica le decisioni D-01…D-18 (2026-12-22, D-01 modificata).
 - [x] Portare le RFC a `Accepted` dopo la conferma.
-- [ ] Scegliere il primo dispositivo per il G0 (Chicco Easy-Tech o Qshino) e nominare il revisore safety.
+- [x] Primo dispositivo per il G0: UnipolTech Qshino. Revisore di sicurezza per la 0.x: il curatore (RFC-006 §13); per il G4 serve un revisore indipendente.
 - [ ] ADR per la forma definitiva di `GattLink` al primo adattatore reale.
