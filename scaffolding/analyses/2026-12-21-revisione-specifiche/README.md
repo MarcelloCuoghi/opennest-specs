@@ -116,7 +116,7 @@ Scelte di progetto che la revisione 0.2 propone e che spettano al curatore. Ognu
 
 | ID | Decisione | Dove | Alternativa scartata e motivo |
 |---|---|---|---|
-| D-01 | La perdita del collegamento durante una sessione con presenza, dopo la grazia, è `POSSIBLE_SEPARATION` `CRITICAL` (SAF-007). | RFC-001 §1, RFC-004 §4 | `WARNING`: con un cuscino e un telefono Nido non avrebbe mai dato un allarme urgente (F-01). |
+| D-01 | *Modificata dal curatore il 2026-12-22.* La perdita del collegamento durante una sessione con presenza, dopo la grazia, è `POSSIBLE_SEPARATION` `CRITICAL` (SAF-007), **salvo in viaggio**: se quando il collegamento cade telefono e seggiolino viaggiano insieme (veicolo in movimento secondo un dato recente, collegamento connesso per tutto il viaggio, durato almeno `coTravelMinMs`), si apre solo `MONITORING_DEGRADED` `WARNING`; l'allarme critico parte alla prima interruzione (a piedi, contesto sconosciuto o non confermato entro `motionMaxAgeMs`, sosta oltre `vehicleStopToleranceMs`, ripristino del processo). Una perdita durante una sosta non è in viaggio. Regola rivista dopo una revisione indipendente, che aveva trovato tre casi di avviso senza limite nella prima stesura. Senza contesto di viaggio vale il `CRITICAL`. Contesto da riconoscimento dell'attività o velocità GPS, solo come categoria (RFC-003 §5.5, RFC-005 §6.3, H-34) | RFC-001 §1, RFC-004 §4 | `WARNING`: con un cuscino e un telefono Nido non avrebbe mai dato un allarme urgente (F-01). |
 | D-02 | Sessione automatica: inizia con la prima evidenza positiva; finisce con `NO_LOAD`/`OPEN` correnti e diretti, con un'attestazione o con la disattivazione. Per la clip, `OPEN` chiude la sessione pur non provando che il bambino sia stato tolto, e l'interfaccia lo dichiara. | RFC-003 §7.2, INV-010 | Sessione avviata dall'utente: contraria all'Allegato A 1(b). Clip che non chiude mai la sessione: allarme a ogni fine viaggio (H-15). |
 | D-03 | `ConfirmPhysicalCheck` è l'unica via manuale di risoluzione, distinta dalla presa visione e confermata in due passi; non chiude la sessione se un'evidenza positiva è corrente. | RFC-004 §7, ALM-T24, ALM-T30, OBS-T27, OBS-T28 | Risoluzione manuale libera: chiuderebbe incidenti con il bambino a bordo (F-12). |
 | D-04 | La presa visione sospende il suono per `ackHoldMs` e poi riarma se il rischio persiste; `EMERGENCY` è solo locale nella serie 0.x. | RFC-004 §7–8 | Presa visione definitiva: rischio di silenzio con il bambino in auto. Contatti remoti: fuori ambito (D-07). |
@@ -128,6 +128,8 @@ Scelte di progetto che la revisione 0.2 propone e che spettano al curatore. Ognu
 
 Le decisioni D-10…D-18, nate dalla revisione finale e dalla seconda verifica, sono in [`review-finale.md`](review-finale.md#nuove-decisioni-da-confermare).
 
+**Esito (2026-12-22).** Il curatore ha confermato D-02…D-18 e le altre proposte, e ha modificato D-01 come sopra. RFC-001…004 e RFC-007 sono `Accepted`; RFC-005 e RFC-006 restano in bozza fino a M2 e G0. Restano da decidere il primo dispositivo per il G0 e il revisore safety.
+
 ## Conclusioni e raccomandazione
 
 La 0.1 non era implementabile: il caso principale non dava un allarme urgente, mancava il concetto di sessione e mancava un contratto di orchestrazione. La 0.2 corregge i 6 rilievi bloccanti di logica, i 4 di contratto e i 3 di piattaforma. Tutte le affermazioni esterne sono ora verificate su fonti ufficiali o marcate come da verificare.
@@ -138,6 +140,7 @@ Raccomandazione: dopo la conferma delle decisioni D-01…D-18, portare RFC-001�
 
 ## Follow-up
 
-- [ ] Il curatore conferma o modifica le decisioni D-01…D-18.
-- [ ] Portare le RFC a `Accepted` dopo la conferma.
+- [x] Il curatore conferma o modifica le decisioni D-01…D-18 (2026-12-22, D-01 modificata).
+- [x] Portare le RFC a `Accepted` dopo la conferma.
+- [ ] Scegliere il primo dispositivo per il G0 (Chicco Easy-Tech o Qshino) e nominare il revisore safety.
 - [ ] ADR per la forma definitiva di `GattLink` al primo adattatore reale.

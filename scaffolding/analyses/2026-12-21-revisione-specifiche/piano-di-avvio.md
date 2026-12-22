@@ -23,13 +23,13 @@ Ordine proposto per passare dalle specifiche 0.2 al codice. Ogni fase ha un peri
 ## Fase 3: `core-safety`
 
 - `reduceSafety` (RFC-003 §12): ingresso e ordinamento (§5), validità per `UpdateMode` (§4.1), evidenze (§6), sessione (§7), procedura R0…R14 (§8.2), `nextEvaluationAt` (§11).
-- Chiusura: OBS-T01…T56 (OBS-T16 con evidenza iniettata); property test per INV-001, INV-002, INV-004, INV-008, INV-010.
+- Chiusura: OBS-T01…T68 (OBS-T16 con evidenza iniettata); property test per INV-001, INV-002, INV-004, INV-008, INV-010.
 - Prima i test negativi: disconnessione che non diventa `NO_LOAD`, `EMPTY_OBSERVED` mai ripristinato.
 
 ## Fase 4: `core-alarm`
 
 - `reduceAlarm` (RFC-004 §13): classificazione (§4), incidenti e ciclo di vita (§5–6), azioni utente (§7), escalation con `armedAt` e `levelReachedAt` (§8), tabella normativa di emissione degli intenti (§9), outbox (§10), validazione della policy (§14).
-- Chiusura: ALM-T01…T59 (ALM-T01 con evidenza iniettata; ALM-T12 fuori dalla 0.x, non eseguito); property test per INV-003, INV-006, INV-009, INV-012.
+- Chiusura: ALM-T01…T63 (ALM-T01 con evidenza iniettata; ALM-T12 fuori dalla 0.x, non eseguito); property test per INV-003, INV-006, INV-009, INV-012.
 
 ## Fase 5: `core-engine`, `test-fixtures`, simulatore, integrazione
 
