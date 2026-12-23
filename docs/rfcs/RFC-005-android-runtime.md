@@ -326,7 +326,7 @@ Regole di calcolo:
 
 ### 6.3 Contesto di viaggio
 
-Serve a D-01: con il telefono in un veicolo in movimento la perdita del collegamento dà un avviso, e l'allarme critico parte alla fine del viaggio (RFC-003 §5.5, RFC-004 §4). Il runtime traduce le sorgenti di piattaforma in `PhoneMotion` e invia `MotionChanged` a ogni cambio di categoria e, per riconfermare la categoria corrente, almeno ogni `motionRefreshMs`, minore di `motionMaxAgeMs` del Core (RFC-003 §5.5): senza conferme il Core tratta il contesto come `UNKNOWN`. All'avvio del servizio e dopo ogni ripristino invia `UNKNOWN`, finché una sorgente non fornisce un dato corrente: mai un valore in cache. Una sorgente che riporta solo transizioni non basta da sola a riconfermare `VEHICLE_MOVING`: serve una lettura periodica, per esempio della velocità.
+Serve a D-01: con il telefono in un veicolo in movimento la perdita del collegamento dà un avviso, e l'allarme critico parte alla fine del viaggio (RFC-003 §5.5, RFC-004 §4). Il runtime traduce le sorgenti di piattaforma in `PhoneMotion` e invia `MotionChanged` a ogni cambio di categoria e, per riconfermare la categoria corrente, almeno ogni `motionRefreshMs`, minore di `motionMaxAgeMs` del Core (RFC-003 §5.5): senza conferme il Core tratta il contesto come `UNKNOWN`. All'avvio del servizio e dopo ogni ripristino invia `UNKNOWN`, finché una sorgente non fornisce un dato corrente: mai un valore in cache. Una sorgente che riporta solo transizioni non basta da sola a riconfermare `VEHICLE_MOVING`: serve una lettura periodica, per esempio della velocità. La riconferma parte solo se dopo l'ultimo invio è arrivata una lettura nuova: ripetere un dato vecchio ne allungherebbe la validità nel Core.
 
 Sorgenti candidate, da scegliere con le misure di M2:
 
@@ -337,7 +337,7 @@ Regole di traduzione, prudenti:
 
 - `VEHICLE_MOVING` solo con un'indicazione di veicolo **e** di movimento: transizione `IN_VEHICLE` confermata, oppure velocità sostenuta oltre una soglia sopra la corsa a piedi. Con sorgenti in disaccordo non si invia `VEHICLE_MOVING`;
 - `ON_FOOT` appena una sorgente lo riconosce: l'uscita a piedi deve arrivare al Core il prima possibile;
-- `STATIONARY` solo per un veicolo fermo riconosciuto (`STILL` o `IN_VEHICLE` a velocità nulla); il limite della sosta è `vehicleStopToleranceMs` nel Core, non nel runtime. Con la sola velocità della posizione, un movimento sotto la soglia del veicolo è `UNKNOWN`, mai `STATIONARY`: a piedi non si distingue da una coda;
+- `STATIONARY` per un veicolo fermo riconosciuto (`STILL`) e per `IN_VEHICLE` con una velocità corrente non sostenuta oltre la soglia, anche nulla: può essere una coda, oppure l'adulto che si allontana a piedi con il riconoscimento in ritardo. Non è mai `VEHICLE_MOVING`, così il rinvio dell'allarme resta limitato (H-34); il limite della sosta è `vehicleStopToleranceMs` nel Core, non nel runtime. Con la sola velocità della posizione, un movimento sotto la soglia del veicolo è `UNKNOWN`, mai `STATIONARY`: a piedi non si distingue da una coda;
 - `UNKNOWN` con sorgente assente o disattivata, permesso negato o revocato, servizi di localizzazione spenti, dati più vecchi di un'età massima, Google Play services non disponibile.
 
 Il contesto non è un blocco: senza contesto Nido funziona come prima di D-01, con un allarme critico più frequente al volante. Lo stesso vale dopo un ripristino del processo con il collegamento già perso, e per una perdita nei primi `coTravelMinMs` di un viaggio.
@@ -756,3 +756,4 @@ Nessuna milestone è una dichiarazione di protezione.
 | 0.2 | 2026-12-23 | §9.2: ordine degli intenti per `intentSeq` e cancellazione di `execute` (RFC-007 0.4). |
 | 0.2 | 2026-12-23 | §6.1: effetto sulla prontezza dello stato dell'engine e della configurazione. Confermato dal curatore. |
 | 0.2 | 2026-12-23 | §5: arresto del servizio senza dispositivi abilitati; in quel caso un incidente del solo telefono non lo tiene attivo. §14: modulo `simulated-transport`. |
+| 0.2 | 2026-12-23 | §6.3: `IN_VEHICLE` a bassa velocità vale `STATIONARY`; riconferma solo con una lettura nuova. Confermato dal curatore. |
