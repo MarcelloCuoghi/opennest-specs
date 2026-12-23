@@ -1,6 +1,6 @@
 # OpenNest RFC-007: Core Engine & Ports
 
-**Stato:** Draft 0.4 (2026-12-23), revisione della 0.3 `Accepted`
+**Stato:** Accepted 0.4 (2026-12-23)
 **Progetto:** Nido / OpenNest
 **Data:** 2026-12-21
 **Dipende da:** RFC-001, RFC-002, RFC-003, RFC-004
@@ -355,4 +355,4 @@ data class AuditEnvelope(
 | 0.1 | 2026-12-22 | Decisioni del curatore confermate; `MotionChanged` instradato solo a `reduceSafety` (D-01). Stato `Accepted`. |
 | 0.2 | 2026-12-23 | Perdita di stato persistente: `stateLost` in `PersistedState`, input `ConfigurationCompleted`, ENG-016, contratto di `load()`, ENG-T14 precisato, ENG-T24 e ENG-T25. Nella 0.1 un crash prima del primo `Configure` la faceva dimenticare. Sessione presunta per ogni dispositivo abilitato. Approvata dal curatore. |
 | 0.3 | 2026-12-23 | Limiti di tempo dello store, chiesti dal curatore: ENG-017, `StoreTimeouts`, ENG-T26…T28 (§4.4). Approvata dal curatore; valori da confermare con misure. |
-| 0.4 | 2026-12-23 | Limite di tempo di `execute`: ENG-018, `deliveryTimeoutMs`, regola su `intentSeq` per `AlertDelivery`, ENG-T29 e ENG-T30 (§4.2). Chiude la questione aperta della 0.3. Da approvare. |
+| 0.4 | 2026-12-23 | Limite di tempo di `execute`: ENG-018, `deliveryTimeoutMs`, regola su `intentSeq` per `AlertDelivery`, ENG-T29 e ENG-T30 (§4.2). Chiude la questione aperta della 0.3. Approvata dal curatore; valore da confermare con misure. |
