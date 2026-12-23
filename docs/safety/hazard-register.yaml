@@ -124,7 +124,7 @@ hazards:
       - "Audio con USAGE_ALARM dal servizio; l'intensità è il guadagno del player entro il volume dello stream, mai una modifica del volume di sistema"
       - "Test d'avviso eseguito dal servizio a schermo spento (H-33)"
     requirements: [ALM-006, ALM-010, ALM-014, AND-005, AND-007, AND-009, AND-012, ALM-020]
-    verification_tests: [ALM-T13, ALM-T14, ALM-T47, ALM-T50, ENG-T19, AND-T06, AND-T07, AND-T08, AND-T21, AND-T26, ALM-T51, ALM-T57, ALM-T58, ENG-T21]
+    verification_tests: [ALM-T13, ALM-T14, ALM-T47, ALM-T50, ENG-T19, AND-T06, AND-T07, AND-T08, AND-T21, AND-T26, ALM-T51, ALM-T57, ALM-T58, ENG-T21, ENG-T29, ENG-T30]
     validation: [VAL-05, VAL-31, VAL-32, VAL-33]
     residual_risk: "Volume e attenzione dell'utente restano fuori dal controllo del software"
     decision: PENDING

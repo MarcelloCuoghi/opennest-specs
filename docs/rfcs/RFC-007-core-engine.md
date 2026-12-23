@@ -1,6 +1,6 @@
 # OpenNest RFC-007: Core Engine & Ports
 
-**Stato:** Accepted 0.3 (2026-12-23)
+**Stato:** Draft 0.4 (2026-12-23), revisione della 0.3 `Accepted`
 **Progetto:** Nido / OpenNest
 **Data:** 2026-12-21
 **Dipende da:** RFC-001, RFC-002, RFC-003, RFC-004
@@ -45,6 +45,7 @@ Senza questa specifica ogni host (app Android, simulatore, test di integrazione)
 | ENG-015 | Gli esiti successivi di un effetto, come l'interruzione spontanea di un allarme continuo, rientrano nell'engine come ricevute (§3, §4.2). |
 | ENG-016 | Una perdita di stato fa parte dello stato salvato e sopravvive alla morte del processo; termina solo con un `ConfigurationCompleted` salvato, senza `Configure` rifiutati in sospeso (§5). |
 | ENG-017 | Uno store che non risponde non ferma la valutazione: `commit` e `load()` hanno un limite di tempo, oltre il quale valgono come falliti. Non ci sono mai due commit in corso, e un commit in ritardo non sovrascrive uno stato più recente (§4.4). |
+| ENG-018 | Un `execute` che non ritorna entro il limite di tempo dà una ricevuta `UNKNOWN` e libera la corsia; un intento vecchio che si conclude in ritardo non prevale su uno più recente (§4.2). |
 
 ## 3. Porte e tipi condivisi
 
@@ -143,7 +144,8 @@ class OpenNestEngine(
     delivery: AlertDelivery,
     safetyPolicy: SafetyPolicy,
     alarmPolicy: AlarmPolicyConfig,   // validata alla costruzione (RFC-004 §14)
-    storeTimeouts: StoreTimeouts      // §4.4
+    storeTimeouts: StoreTimeouts,     // §4.4
+    deliveryTimeoutMs: Long           // §4.2
 ) {
     /** Thread-safe, non blocca; clock e accodamento sotto lo stesso lock. Ammesso anche prima di start. */
     fun submit(input: EngineInput)
@@ -196,6 +198,11 @@ Per ogni input estratto dalla coda (ENG-011):
 - L'esito di `AlertDelivery.execute` diventa una `DeliveryReceipt` con `observedAt = clock.now()`, inviata come input `Receipt`. Lo stesso vale per ogni `DeliveryUpdate`, che l'engine raccoglie da `updates` dall'avvio alla chiusura.
 - Un'eccezione diversa dalla cancellazione produce un esito `UNKNOWN` con `failureCode = "exception:<tipo>"`.
 - Una cancellazione (per esempio con `close()`) non produce ricevuta: la voce resta `QUEUED` e si riesegue al prossimo avvio con la stessa chiave.
+- **`execute` che non risponde (ENG-018).** Oltre `deliveryTimeoutMs` l'engine registra `UNKNOWN` con `failureCode = "timeout"` e la corsia passa alla voce successiva, compreso un `ALERT_STOP`. Per l'ultimo `ALERT` continuo di un incidente critico `UNKNOWN` attiva già la riemissione (RFC-004 §8).
+  - La chiamata scaduta non si annulla subito: un allarme lento a partire deve comunque suonare. Si annulla quando sta per partire la voce successiva della corsia. Se si conclude prima, il suo esito vale come uno successivo (ENG-015).
+  - Una chiamata può ignorare la cancellazione e avere effetto in ritardo. Per questo `AlertDelivery` ignora un intento con `intentSeq` minore dell'ultimo ricevuto per lo stesso incidente e canale: un vecchio `ALERT` non riparte dopo lo stop, e un vecchio `ALERT_STOP` non zittisce un allarme nuovo.
+  - Il valore di partenza è 5 secondi, da confermare con misure su telefoni reali (RFC-006 §8). Deve superare con margine il tempo normale di avvio di un suono.
+- Lo stato di una voce si ricontrolla all'avvio effettivo. Una voce che il commit in corso rende obsoleta non parte più.
 - Gli effetti sono asincroni e non bloccano la coda: un effetto lento non ritarda la valutazione dell'input successivo.
 
 ### 4.3 Vincolo d'ordine dell'host
@@ -232,8 +239,6 @@ data class StoreTimeouts(
 I valori sono di partenza e vanno confermati con misure su telefoni reali (RFC-006 §8). Nel caso peggiore `commitMs` si somma alla latenza del primo allarme.
 
 Lo store non blocca il thread di chi lo chiama e rispetta la cancellazione. Se la ignora, la valutazione prosegue ma non si salva più nulla fino al suo termine, e `close()` lo attende.
-
-Un `execute` che non ritorna blocca solo la propria corsia (§4.2) e non ha ancora un limite di tempo: gli altri canali continuano, ma su quello bloccato non parte nemmeno l'`ALERT_STOP`. È una questione aperta.
 
 Se il processo termina prima di un commit riuscito, gli input non salvati sono persi: il rischio è dichiarato come H-24.
 
@@ -327,6 +332,8 @@ data class AuditEnvelope(
 | ENG-T26 | Commit che non ritorna mai durante l'apertura di un incidente `CRITICAL` | Oltre `commitMs` allarme locale eseguito, nessun remoto, `persistenceDegraded = true`; gli input successivi non attendono; dopo `commitRetryMs` nuovo commit completo, anche senza input |
 | ENG-T27 | Commit scaduto che si conclude in ritardo, dopo altri input | Nessun commit parte mentre è in corso; l'ultimo stato salvato è il più recente |
 | ENG-T28 | `load()` che non ritorna mai, oppure solo la prima volta | Avvio degradato con `stateLost = true` e nessun commit, allarmi locali attivi; nel secondo caso ripristino normale |
+| ENG-T29 | `execute` di un `ALERT` continuo che non ritorna mai; poi riemissione, oppure attestazione | Ricevuta `UNKNOWN` con `timeout`; la riemissione parte sulla corsia liberata; l'`ALERT_STOP` si esegue e la chiamata scaduta è annullata |
+| ENG-T30 | `execute` che ritorna dopo il limite; `execute` che ignora la cancellazione | Esito in ritardo registrato dopo `UNKNOWN`; la corsia prosegue e nessuna chiave è rieseguita |
 
 ## 9. Decisioni proposte
 
@@ -348,3 +355,4 @@ data class AuditEnvelope(
 | 0.1 | 2026-12-22 | Decisioni del curatore confermate; `MotionChanged` instradato solo a `reduceSafety` (D-01). Stato `Accepted`. |
 | 0.2 | 2026-12-23 | Perdita di stato persistente: `stateLost` in `PersistedState`, input `ConfigurationCompleted`, ENG-016, contratto di `load()`, ENG-T14 precisato, ENG-T24 e ENG-T25. Nella 0.1 un crash prima del primo `Configure` la faceva dimenticare. Sessione presunta per ogni dispositivo abilitato. Approvata dal curatore. |
 | 0.3 | 2026-12-23 | Limiti di tempo dello store, chiesti dal curatore: ENG-017, `StoreTimeouts`, ENG-T26…T28 (§4.4). Approvata dal curatore; valori da confermare con misure. |
+| 0.4 | 2026-12-23 | Limite di tempo di `execute`: ENG-018, `deliveryTimeoutMs`, regola su `intentSeq` per `AlertDelivery`, ENG-T29 e ENG-T30 (§4.2). Chiude la questione aperta della 0.3. Da approvare. |
