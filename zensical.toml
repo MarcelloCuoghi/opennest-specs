@@ -4,9 +4,9 @@
 [project]
 site_name = "OpenNest"
 site_description = "Specifiche e documentazione di OpenNest / Nido"
-site_url = "https://marcellocuoghi.github.io/opennest-specs/"
-repo_url = "https://github.com/MarcelloCuoghi/opennest-specs"
-repo_name = "MarcelloCuoghi/opennest-specs"
+site_url = "https://therbanana.github.io/opennest-specs/"
+repo_url = "https://github.com/TherBanana/opennest-specs"
+repo_name = "TherBanana/opennest-specs"
 edit_uri = "edit/master/docs/"
 copyright = "Contenuti rilasciati con licenza CC-BY-4.0"
 

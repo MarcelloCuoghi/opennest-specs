@@ -6,7 +6,7 @@ Procedura operativa derivata da [RFC-006 §12](../rfcs/RFC-006-validation-compli
 
 ## Canale di segnalazione riservato
 
-Segnalazione privata di GitHub, come descritto in [`SECURITY.md`](https://github.com/MarcelloCuoghi/opennest-specs/blob/master/SECURITY.md). Mai issue pubbliche per possibili mancati allarmi.
+Segnalazione privata di GitHub, come descritto in [`SECURITY.md`](https://github.com/TherBanana/opennest-specs/blob/master/SECURITY.md). Mai issue pubbliche per possibili mancati allarmi.
 
 ## Registro advisory
 
