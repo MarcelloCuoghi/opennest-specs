@@ -1,6 +1,6 @@
 # OpenNest RFC-007: Core Engine & Ports
 
-**Stato:** Accepted 0.2 (2026-12-23)
+**Stato:** Accepted 0.3 (2026-12-23)
 **Progetto:** Nido / OpenNest
 **Data:** 2026-12-21
 **Dipende da:** RFC-001, RFC-002, RFC-003, RFC-004
@@ -44,6 +44,7 @@ Senza questa specifica ogni host (app Android, simulatore, test di integrazione)
 | ENG-014 | Uno stato persistito illeggibile non si scarta in silenzio: si conserva per la diagnostica e i dispositivi configurati ripartono con una sessione presunta (§5, RFC-003 §10.4). |
 | ENG-015 | Gli esiti successivi di un effetto, come l'interruzione spontanea di un allarme continuo, rientrano nell'engine come ricevute (§3, §4.2). |
 | ENG-016 | Una perdita di stato fa parte dello stato salvato e sopravvive alla morte del processo; termina solo con un `ConfigurationCompleted` salvato, senza `Configure` rifiutati in sospeso (§5). |
+| ENG-017 | Uno store che non risponde non ferma la valutazione: `commit` e `load()` hanno un limite di tempo, oltre il quale valgono come falliti. Non ci sono mai due commit in corso, e un commit in ritardo non sovrascrive uno stato più recente (§4.4). |
 
 ## 3. Porte e tipi condivisi
 
@@ -141,7 +142,8 @@ class OpenNestEngine(
     store: StateStore,
     delivery: AlertDelivery,
     safetyPolicy: SafetyPolicy,
-    alarmPolicy: AlarmPolicyConfig    // validata alla costruzione (RFC-004 §14)
+    alarmPolicy: AlarmPolicyConfig,   // validata alla costruzione (RFC-004 §14)
+    storeTimeouts: StoreTimeouts      // §4.4
 ) {
     /** Thread-safe, non blocca; clock e accodamento sotto lo stesso lock. Ammesso anche prima di start. */
     fun submit(input: EngineInput)
@@ -212,6 +214,27 @@ Se `commit` lancia un'eccezione:
 - a ogni input successivo l'engine ritenta il commit completo; le ricevute degli intenti eseguiti nel frattempo restano nello stato e si salvano con il primo commit riuscito;
 - dopo un commit riuscito `persistenceDegraded` torna falso.
 
+**Commit che non risponde (ENG-017).** Senza un limite, un `commit` che non ritorna fermerebbe ogni valutazione successiva, senza nemmeno dichiararlo. Quindi:
+
+- oltre `commitMs` il commit vale come fallito: si applicano le regole qui sopra, compresi gli allarmi locali;
+- l'engine lo annulla, ma il commit può concludersi in ritardo, e non si sa se è riuscito. Finché non è terminato non ne parte un altro: lo stato più vecchio non può sovrascrivere quello più recente;
+- dopo un commit scaduto il successivo parte solo passati `commitRetryMs`. È un'eccezione alla regola del ritentativo a ogni input: altrimenti ogni input attenderebbe di nuovo `commitMs` e la coda si allungherebbe. Allo scadere l'engine ritenta anche senza altri input;
+- anche ogni tentativo di `load()` ha un limite, `loadMs`: scaduto, vale come un'eccezione (§5).
+
+```kotlin
+data class StoreTimeouts(
+    val commitMs: Long = 2_000,
+    val loadMs: Long = 5_000,        // per ogni tentativo
+    val commitRetryMs: Long = 10_000
+)
+```
+
+I valori sono di partenza e vanno confermati con misure su telefoni reali (RFC-006 §8). Nel caso peggiore `commitMs` si somma alla latenza del primo allarme.
+
+Lo store non blocca il thread di chi lo chiama e rispetta la cancellazione. Se la ignora, la valutazione prosegue ma non si salva più nulla fino al suo termine, e `close()` lo attende.
+
+Un `execute` che non ritorna blocca solo la propria corsia (§4.2) e non ha ancora un limite di tempo: gli altri canali continuano, ma su quello bloccato non parte nemmeno l'`ALERT_STOP`. È una questione aperta.
+
 Se il processo termina prima di un commit riuscito, gli input non salvati sono persi: il rischio è dichiarato come H-24.
 
 ## 5. Ripristino
@@ -231,7 +254,7 @@ Se il processo termina prima di un commit riuscito, gli input non salvati sono p
    **Durata della perdita (ENG-016).** `stateLost` si salva in `PersistedState`, già dal primo commit, e si ricarica con `Loaded`. Senza questo campo, un processo terminato dopo il commit dello stato vuoto e prima di tutti i `Configure` farebbe dimenticare la perdita, e un incidente critico perso resterebbe senza sessione presunta.
    - «Primo» `Configure` significa che il dispositivo non è ancora nello stato di sicurezza: vale anche tra processi diversi. Un `Configure` rifiutato non conta.
    - La perdita termina con `ConfigurationCompleted`, nello stesso commit di quell'input. Se in questo processo il primo `Configure` di un dispositivo è stato rifiutato e non ne è seguito uno accettato, la perdita resta aperta. Il runtime invia di nuovo `ConfigurationCompleted` dopo aver corretto la configurazione, oppure al prossimo avvio.
-   - **`load()` che lancia un'eccezione.** Dopo i ritentativi l'engine riparte come con `Unreadable`, ma non esegue commit per tutto il processo (eccezione a ENG-013): i dati potrebbero essere validi e non si sovrascrivono. Restano `persistenceDegraded = true` e `stateLost = true`, che `ConfigurationCompleted` non chiude. Se il processo termina, ciò che è accaduto nel frattempo è perso (H-24) e il successivo riparte dallo stato salvato in precedenza.
+   - **`load()` che lancia un'eccezione o scade.** Dopo i ritentativi l'engine riparte come con `Unreadable`, ma non esegue commit per tutto il processo (eccezione a ENG-013): i dati potrebbero essere validi e non si sovrascrivono. Restano `persistenceDegraded = true` e `stateLost = true`, che `ConfigurationCompleted` non chiude. Se il processo termina, ciò che è accaduto nel frattempo è perso (H-24) e il successivo riparte dallo stato salvato in precedenza.
    - Le sessioni presunte già aperte non si chiudono con la perdita: seguono le regole normali.
    - Se il runtime non invia mai `ConfigurationCompleted`, l'esito è prudente: la perdita resta dichiarata, e un dispositivo associato in seguito parte con una sessione presunta (possibile falso allarme, non mancato).
 5. Solo dopo questo commit l'engine passa a `RUNNING`.
@@ -301,6 +324,9 @@ data class AuditEnvelope(
 | ENG-T23 | Disattivazione con sessione e `riskReviewConfirmed`, seguita dalla chiusura dei collegamenti | Sessione chiusa prima della disconnessione; nessun R5 né R6 |
 | ENG-T24 | Dopo `Unreadable`, crash con il primo commit fallito, prima del primo `Configure`, oppure tra i `Configure` di due dispositivi | Al riavvio `stateLost = true`; sessione presunta per ogni dispositivo non ancora configurato, nessuna riapertura per gli altri |
 | ENG-T25 | `ConfigurationCompleted` salvato, oppure con commit fallito e crash; poi un dispositivo nuovo | Salvato: perdita chiusa, sessioni presunte invariate, nessuna sessione presunta per il dispositivo nuovo. Non salvato: perdita ancora aperta |
+| ENG-T26 | Commit che non ritorna mai durante l'apertura di un incidente `CRITICAL` | Oltre `commitMs` allarme locale eseguito, nessun remoto, `persistenceDegraded = true`; gli input successivi non attendono; dopo `commitRetryMs` nuovo commit completo, anche senza input |
+| ENG-T27 | Commit scaduto che si conclude in ritardo, dopo altri input | Nessun commit parte mentre è in corso; l'ultimo stato salvato è il più recente |
+| ENG-T28 | `load()` che non ritorna mai, oppure solo la prima volta | Avvio degradato con `stateLost = true` e nessun commit, allarmi locali attivi; nel secondo caso ripristino normale |
 
 ## 9. Decisioni proposte
 
@@ -321,3 +347,4 @@ data class AuditEnvelope(
 | 0.1 | 2026-12-21 | Prima bozza: colma l'assenza, nelle RFC 0.1, di un contratto di orchestrazione tra reducer, persistenza ed effetti. Include i rilievi della revisione indipendente: `LoadResult`, `PersistedState` unica fonte, `StateCommit` come snapshot completo, `RecoveryGap` e `TerminationCause` in core-api, `DeliveryOutcome`; `DeadlineScheduler` con urgenza e callback; costruttore con `CoroutineScope`, `submit` atomico e ammesso prima di `start`, `close()`, `EnginePhase`; ordine canonico per input con `Tick` di recupero; controllo degli incidenti per la disattivazione; esecuzione degli effetti per corsia; commit fallito con ritentativo; stato illeggibile con sessioni presunte; `AuditEnvelope`; requisiti ENG-011…014; ENG-T10 cambiato; test ENG-T12…T19. Seconda verifica: `AlertDelivery.updates` e ENG-015; `Tick` di recupero confrontato con `receivedAt`; urgenza maggiore tra i reducer; chiave in `inFlight` fino al commit della ricevuta; ordine dell'host alla disattivazione; `ProcessRecovered` con `receivedAt`; ENG-T04 e ENG-T12 precisati, ENG-T20…T23. |
 | 0.1 | 2026-12-22 | Decisioni del curatore confermate; `MotionChanged` instradato solo a `reduceSafety` (D-01). Stato `Accepted`. |
 | 0.2 | 2026-12-23 | Perdita di stato persistente: `stateLost` in `PersistedState`, input `ConfigurationCompleted`, ENG-016, contratto di `load()`, ENG-T14 precisato, ENG-T24 e ENG-T25. Nella 0.1 un crash prima del primo `Configure` la faceva dimenticare. Sessione presunta per ogni dispositivo abilitato. Approvata dal curatore. |
+| 0.3 | 2026-12-23 | Limiti di tempo dello store, chiesti dal curatore: ENG-017, `StoreTimeouts`, ENG-T26…T28 (§4.4). Approvata dal curatore; valori da confermare con misure. |

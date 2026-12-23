@@ -226,10 +226,10 @@ tests:
     hazards: [H-24]
     scenario: "Commit fallito durante un incidente critico"
     preconditions: ["Build di prova con persistenza che può fallire su comando"]
-    steps: ["Provocare un incidente CRITICAL con il commit che fallisce"]
+    steps: ["Provocare un incidente CRITICAL con il commit che fallisce", "Ripetere con il commit che non ritorna"]
     expected: "Allarme locale eseguito comunque (ENG-006); monitoraggio compromesso segnalato; persistenceDegraded nello snapshot; commit ritentato"
     acceptance: "Allarme locale eseguito in ogni prova"
-    related_tests: [ENG-T03, ENG-T15]
+    related_tests: [ENG-T03, ENG-T15, ENG-T26, ENG-T27]
 
   - id: VAL-25
     hazards: [H-03]
