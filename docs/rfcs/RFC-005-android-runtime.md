@@ -216,6 +216,8 @@ Note al manifest:
    - **strategia A:** si ferma solo se il dispositivo non è presente, non c'è una sessione aperta e nessun incidente è irrisolto;
    - **strategia B:** resta attivo finché il monitoraggio è abilitato.
 
+   Senza dispositivi abilitati il servizio si ferma, se l'engine è in esecuzione, la configurazione è stata letta, non c'è una sessione aperta e nessun incidente di un dispositivo è irrisolto. Uno stato sconosciuto o una configurazione illeggibile non lo fermano. In questo caso `ALERT_PATH_COMPROMISED`, che riguarda il telefono (RFC-004 §4), da solo non tiene attivo il servizio: non c'è nulla da seguire. L'incidente resta aperto e visibile nell'app.
+
    In entrambi i casi, con una sessione aperta o un incidente irrisolto il servizio non si ferma per scelta del runtime. L'arresto del servizio non significa che il bambino sia stato tolto.
 
 Quando il processo viene ucciso non arriva nessun callback: l'intervallo non osservato non si scrive all'arresto. Lo ricava l'engine dall'ultimo commit; il runtime fornisce solo la causa (§10).
@@ -680,6 +682,7 @@ nido-android/
   android-runtime/ble-transport/           GattLink, coda GATT, connectionId, riconnessione persistente,
                                            vitalità (AND-017), stato dell'adattatore (AND-018)
   android-runtime/foreground-service/      MonitoringService, WakeDeadlineScheduler
+  android-runtime/simulated-transport/     trasporto finto per M1 e per i test, senza radio (§15)
   android-runtime/recovery/                boot, aggiornamento, cronologia di uscita, RecoveryGap,
                                            RoomStateStore, Direct Boot (M5)
   android-runtime/notification-delivery/   canali, audio e vibrazione con conteggio per incidente,
@@ -752,3 +755,4 @@ Nessuna milestone è una dichiarazione di protezione.
 | 0.2 | 2026-12-23 | §4, §10: `ConfigurationCompleted` dopo l'ultimo `Configure` (RFC-007 0.2). |
 | 0.2 | 2026-12-23 | §9.2: ordine degli intenti per `intentSeq` e cancellazione di `execute` (RFC-007 0.4). |
 | 0.2 | 2026-12-23 | §6.1: effetto sulla prontezza dello stato dell'engine e della configurazione. Confermato dal curatore. |
+| 0.2 | 2026-12-23 | §5: arresto del servizio senza dispositivi abilitati; in quel caso un incidente del solo telefono non lo tiene attivo. §14: modulo `simulated-transport`. |
