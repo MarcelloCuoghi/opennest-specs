@@ -489,7 +489,7 @@ hazards:
 
   - id: H-24
     scenario: "Persistenza non disponibile: commit fallito"
-    trigger: "Spazio esaurito, errore di I/O, database bloccato durante l'elaborazione di un input"
+    trigger: "Spazio esaurito, errore di I/O, database bloccato durante l'elaborazione di un input, commit che non ritorna"
     causal_chain: "Persistenza: commit fallito → engine: stato non salvato → se non gestito, nessun effetto oppure stato perso al crash successivo"
     consequence: "Allarme non eseguito o incidenti non ripristinati dopo un crash"
     severity: CATASTROPHIC
@@ -498,9 +498,10 @@ hazards:
     mitigation:
       - "ENG-006: allarme locale critico eseguito anche senza commit"
       - "Stato in memoria conservato, commit ritentato a ogni input; persistenceDegraded nello snapshot (ENG-013)"
+      - "Limite di tempo per commit e load; mai due commit in corso (ENG-017)"
       - "Monitoraggio compromesso segnalato all'utente"
-    requirements: [ENG-003, ENG-006, ENG-013]
-    verification_tests: [ENG-T02, ENG-T03, ENG-T15]
+    requirements: [ENG-003, ENG-006, ENG-013, ENG-017]
+    verification_tests: [ENG-T02, ENG-T03, ENG-T15, ENG-T26, ENG-T27, ENG-T28]
     validation: [VAL-24]
     residual_risk: "Un crash mentre la persistenza è degradata perde lo stato: vedi H-30"
     decision: PENDING
