@@ -1,6 +1,6 @@
 # OpenNest RFC-004: Alarm Policy & Escalation
 
-**Stato:** Accepted 0.2 (2026-12-22)
+**Stato:** Draft 0.3 (2026-12-23), revisione della 0.2 `Accepted`
 **Progetto:** Nido / OpenNest
 **Data:** 2026-12-21
 **Dipende da:** RFC-001, RFC-002, RFC-003
@@ -202,6 +202,7 @@ Regole:
 - Il livello non scende mai in automatico finché l'incidente non è risolto; la presa visione non abbassa la severità.
 - L'ingresso in `RESOLUTION_PENDING` ferma audio e vibrazione (§9): il telefono è presso il seggiolino e il dato è fresco. Un suono continuo fino all'attestazione spingerebbe ad attestare per abitudine (H-23). La notifica resta.
 - Il ritorno da `RESOLUTION_PENDING` ad `ACTIVE` è sempre un **riarmo** (§8).
+- La classe `RESEARCH_ONLY` limita solo l'**apertura** di `HARDWARE_ALARM` (§4). Un incidente già aperto torna `ACTIVE` anche se la classe è cambiata nel frattempo, per esempio dopo un aggiornamento del firmware.
 
 ## 7. Azioni utente
 
@@ -483,7 +484,7 @@ data class AlarmDeviceContext(
 
 Ordine canonico dentro una chiamata:
 
-1. effetti dell'input. Per `AssessmentChanged`, in quest'ordine: risoluzioni per disattivazione; aperture e ritorni ad `ACTIVE`, con la sostituzione dei `MONITORING_DEGRADED`, che prevale sulla loro risoluzione per evidenza; aggiornamenti e altre transizioni di ciclo di vita. Per gli altri input: presa visione, attestazione, ricevute, ripristino;
+1. effetti dell'input. Per `AssessmentChanged`, in quest'ordine: risoluzioni per disattivazione; aperture e ritorni ad `ACTIVE`, con la sostituzione dei `MONITORING_DEGRADED`, che prevale sulla loro risoluzione per evidenza; aggiornamenti e altre transizioni di ciclo di vita; infine l'apertura di `MONITORING_DEGRADED`, valutata di nuovo dopo le transizioni: se l'incidente critico che lo impediva non è più `ACTIVE`, il degrado si dichiara nella stessa riduzione. Per gli altri input: presa visione, attestazione, ricevute, ripristino;
 2. per ogni incidente non risolto, in ordine di `IncidentId`: scadenza della presa visione e riarmo, passaggio di livello, riemissioni dovute, step dovuti;
 3. emissione degli intenti (§9), con gli incidenti di livello più alto per primi e poi in ordine di `IncidentId`;
 4. obsolescenza delle voci dell'outbox (§10);
@@ -620,6 +621,8 @@ Salvo indicazione, policy di simulazione di §8.
 | ALM-T61 | Come ALM-T60, poi `LINK_LOST_WITH_POSITIVE_HISTORY` per fine del viaggio | `POSSIBLE_SEPARATION` `CRITICAL` nella stessa riduzione, step critici dall'apertura; il `WARNING` è `SUPERSEDED` |
 | ALM-T62 | `RADIO_OFF` in viaggio oltre `localLossEscalationMs` (motivo da `RADIO_OFF` a `LINK_LOST_IN_TRANSIT`) | Lo stesso `MONITORING_DEGRADED` resta `ACTIVE`, nessun nuovo incidente, nessun `CRITICAL` |
 | ALM-T63 | Testi di `LINK_LOST_IN_TRANSIT` per cuscino e clip | Testi distinti per classe; mai «abbandono», mai rassicuranti |
+| ALM-T64 | In sessione, `HARDWARE_ALARM` `ACTIVE` e monitoraggio degradato; poi `localAlarm = INACTIVE_CURRENT` con il degrado ancora presente | `RESOLUTION_PENDING` e `MONITORING_DEGRADED` aperto nella stessa riduzione |
+| ALM-T65 | `HARDWARE_ALARM` in `RESOLUTION_PENDING`; la classe diventa `RESEARCH_ONLY`; `localAlarm = ACTIVE_CURRENT` | Lo stesso incidente torna `ACTIVE` con riarmo; con la stessa classe nessun incidente nuovo |
 
 Testare inoltre sequenze casuali con clock virtuale, crash tra commit e consegna, retry e fallimenti dei provider finti. Misurare separatamente **latenza di rilevamento**, **latenza dell'intento**, **accettazione della piattaforma** e **presa visione umana**.
 
@@ -688,3 +691,4 @@ Tempi del simulatore (§8); profilo simulato con `connectSampleFresh = true`.
 | 0.1 | 2026-12-19 | Bozza iniziale. |
 | 0.2 | 2026-12-21 | `RiskFamily` esplicite; `POSSIBLE_SEPARATION` `CRITICAL` (prima `WARNING urgente`, livello inesistente); nessun incidente fuori sessione; ciclo di vita `ACTIVE` / `RESOLUTION_PENDING` / `RESOLVED`, con presa visione come attributo e senza `ESCALATING`/`CLOSED`; attestazione `ConfirmPhysicalCheck`; presa visione con riarmo; step relativi al livello raggiunto; `EMERGENCY` definito; intenti `SESSION_CONFIRMATION` e `ALERT_STOP`; `DeadlineReached` sostituito da `Tick` + `nextDeadlineAt`; contatti remoti fuori dalla 0.x; test ALM-T25…T36. Include i rilievi della revisione indipendente: requisiti ALM-016…019; classificazione per motivo principale e `localAlarm`; famiglie ammesse fuori sessione; identità per batteria, allarme hardware e percorso d'avviso; `armedAt`, riarmo al ritorno in `ACTIVE` e al ripristino; ingresso in `RESOLUTION_PENDING` che ferma audio e vibrazione; attestazione per dispositivo con qualunque sessione e riapertura dell'allarme hardware solo con un nuovo record; risoluzione per disattivazione; `SnoozeWarning` riservato e `warningSnoozeMaxMs` rimosso; step applicabili per livello e famiglia, `critical-0` diviso, `path-0`; continuità e condivisione di audio e vibrazione; intensità; tabella normativa di emissione; chiave con `intentSeq`; ricevute `FAILED` e `BLOCKED` senza ricorsione; obsolescenza e retention dell'outbox; ripristino senza contraddizioni; `AlarmState`, `AlarmDeviceContext`, `wallClockMs`; ordine canonico; elenco chiuso delle scadenze; validazione della policy; ALM-T06, T27 e T35 precisati; test ALM-T37…T50. Seconda verifica: ripristino con normalizzazione e riarmo anche dopo un cambio di boot, `ALERT_UPDATE` per gli incidenti non riarmati; riemissione degli allarmi continui interrotti (ALM-020) e intensità non decrescente (ALM-021); `RESOLUTION_PENDING` solo con `primaryCanReduceRisk`; nessun incidente di dispositivo con monitoraggio disabilitato o classe `RESEARCH_ONLY`; `MONITORING_DEGRADED` soppresso solo da un critico `ACTIVE`; allarme hardware attestato fino a una lettura non attiva; testo di R6 per classe; ordine delle transizioni nell'input; urgenza con candidati critici pendenti; `SESSION_CONFIRMATION` bloccato e retention; validazione della policy con `families = null` e `localAlertRetryMs`; `AlarmAuditRecord`; ALM-T18, T40, T42 precisati e ALM-T51…T59. Analisi: `scaffolding/analyses/2026-12-21-revisione-specifiche/`. |
 | 0.2 | 2026-12-22 | Decisioni del curatore (D-01…D-18) confermate, con D-01 modificata: perdita del collegamento in viaggio come `MONITORING_DEGRADED` `WARNING` fino alla fine del viaggio (ALM-022, test ALM-T60…T63). Stato `Accepted`. |
+| 0.3 | 2026-12-23 | Chiarimenti emersi dai test model-based: `RESEARCH_ONLY` limita solo l'apertura (§6); `MONITORING_DEGRADED` valutato anche dopo le transizioni (§13); ALM-T64 e ALM-T65. Da approvare. |
