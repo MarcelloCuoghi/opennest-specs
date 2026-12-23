@@ -43,7 +43,7 @@ SafetyAssessment + SessionEvent + condizioni del percorso d'avviso
 | ALM-016 | Ogni incidente `ACTIVE` di livello ≥ `CRITICAL` senza presa visione valida ha un allarme sonoro o aptico continuo richiesto nella revisione d'azione corrente: ogni riarmo lo richiede di nuovo (§8, §10). |
 | ALM-017 | Audio e vibrazione sono risorse condivise: fermare l'allarme di un incidente non zittisce quello di un altro (§8). |
 | ALM-018 | L'attestazione vale per dispositivo e risolve tutti i suoi incidenti delle famiglie ammesse, qualunque sia la sessione (§7). |
-| ALM-019 | Fuori sessione si aprono solo incidenti di dispositivo `HARDWARE_ALARM` e `DEVICE_BATTERY_LOW`, e l'incidente di telefono `ALERT_PATH_COMPROMISED` per una ricevuta `BLOCKED` o `FAILED`; con monitoraggio disabilitato o classe `RESEARCH_ONLY` nessun incidente di dispositivo (§4). |
+| ALM-019 | Fuori sessione si aprono solo incidenti di dispositivo `HARDWARE_ALARM` e `DEVICE_BATTERY_LOW`, e l'incidente di telefono `ALERT_PATH_COMPROMISED` per una ricevuta `BLOCKED` o `FAILED`; con monitoraggio disabilitato o classe `RESEARCH_ONLY`, fuori sessione non si apre nessun incidente di dispositivo (§4). |
 | ALM-020 | Un allarme sonoro o aptico continuo interrotto, bloccato o con esito incerto si richiede di nuovo finché l'incidente è `ACTIVE` ≥ `CRITICAL` senza presa visione valida (§8). |
 | ALM-021 | In una revisione d'azione l'intensità di un canale continuo non scende (§8). |
 | ALM-022 | Una perdita del collegamento in viaggio (`LINK_LOST_IN_TRANSIT`) apre solo `MONITORING_DEGRADED` `WARNING`; alla fine del viaggio si apre `POSSIBLE_SEPARATION` `CRITICAL` senza altro ritardo (§4, D-01). |
@@ -202,7 +202,7 @@ Regole:
 - Il livello non scende mai in automatico finché l'incidente non è risolto; la presa visione non abbassa la severità.
 - L'ingresso in `RESOLUTION_PENDING` ferma audio e vibrazione (§9): il telefono è presso il seggiolino e il dato è fresco. Un suono continuo fino all'attestazione spingerebbe ad attestare per abitudine (H-23). La notifica resta.
 - Il ritorno da `RESOLUTION_PENDING` ad `ACTIVE` è sempre un **riarmo** (§8).
-- La classe `RESEARCH_ONLY` limita solo l'**apertura** di `HARDWARE_ALARM` (§4). Un incidente già aperto torna `ACTIVE` anche se la classe è cambiata nel frattempo, per esempio dopo un aggiornamento del firmware.
+- La classe `RESEARCH_ONLY` limita solo l'**apertura** di `HARDWARE_ALARM` (§4). Un incidente già aperto torna `ACTIVE` anche se la classe è cambiata nel frattempo, per esempio dopo un aggiornamento del firmware. Con quella classe nessuna lettura riduce il rischio (RFC-003 §4.2): l'incidente si chiude solo con un'attestazione, con la disattivazione o la rimozione, oppure per evidenza se la classe torna idonea.
 
 ## 7. Azioni utente
 
