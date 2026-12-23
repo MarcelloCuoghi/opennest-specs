@@ -293,7 +293,18 @@ Ogni blocco ha un effetto fisso sulla prontezza. Alcuni hanno anche una `Platfor
 
 Regole di calcolo:
 - La prontezza è il caso peggiore tra i blocchi attivi, in quest'ordine: `NOT_CONFIGURED`, `SETUP_REQUIRED`, `UNAVAILABLE`, `DEGRADED`.
-- Senza blocchi, la prontezza è `MONITORING_READY` se non c'è una sessione aperta e `MONITORING_ACTIVE` se c'è. Sotto L3 entrambi diventano `EXPERIMENTAL_ACTIVE` (AND-022).
+- **Stato dell'engine e della configurazione.** Limita la prontezza come un blocco, ma non ha un `RuntimeBlocker`: l'interfaccia ricava il motivo dallo snapshot dell'engine o, per la configurazione, dalla diagnostica del runtime.
+
+  | Caso | Prontezza massima |
+  |---|---|
+  | Engine non in esecuzione, dispositivo abilitato non ancora valutato, disattivato nell'engine o di classe `RESEARCH_ONLY` | `UNAVAILABLE` per il dispositivo |
+  | Salvataggio dello stato degradato (`persistenceDegraded`) o stato perso (`stateLost`) | `DEGRADED` |
+  | Sessione aperta con valutazione diversa da `MONITORING` | `DEGRADED` per il dispositivo |
+  | Dispositivo associato ma non abilitato | `SETUP_REQUIRED` per il dispositivo |
+  | Configurazione del runtime non leggibile | `UNAVAILABLE` |
+  | Configurazione del runtime persa, senza dispositivi abilitati | `SETUP_REQUIRED` |
+
+- Senza blocchi e senza i limiti del punto precedente, la prontezza è `MONITORING_READY` se non c'è una sessione aperta e `MONITORING_ACTIVE` se c'è. Sotto L3 entrambi diventano `EXPERIMENTAL_ACTIVE` (AND-022).
 - I blocchi del telefono valgono per tutti i dispositivi; quelli segnati «per dispositivo» valgono solo per il dispositivo interessato. La prontezza aggregata è il caso peggiore tra i dispositivi abilitati.
 - Un dispositivo non connesso fuori sessione **non** è un blocco: è lo stato normale dell'auto parcheggiata.
 - Ogni cambio di radio o di permesso produce un `ConditionsChanged` con l'**insieme completo** delle condizioni presenti. Il Core decide la causa locale dalle condizioni, non dalla causa dell'evento di collegamento.
@@ -740,3 +751,4 @@ Nessuna milestone è una dichiarazione di protezione.
 | 0.2 | 2026-12-22 | Decisioni del curatore confermate (§16); D-01 modificata: contesto di viaggio facoltativo (§6.3, AND-023, `TRAVEL_CONTEXT_UNAVAILABLE`, modulo `travel-context`, test AND-T43…T46); conferma dell'associazione con cambio di stato di prova (AND-024, AND-T47, H-22). Resta in bozza fino a M2. |
 | 0.2 | 2026-12-23 | §4, §10: `ConfigurationCompleted` dopo l'ultimo `Configure` (RFC-007 0.2). |
 | 0.2 | 2026-12-23 | §9.2: ordine degli intenti per `intentSeq` e cancellazione di `execute` (RFC-007 0.4). |
+| 0.2 | 2026-12-23 | §6.1: effetto sulla prontezza dello stato dell'engine e della configurazione. Confermato dal curatore. |
