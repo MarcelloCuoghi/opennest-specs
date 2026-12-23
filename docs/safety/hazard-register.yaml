@@ -613,10 +613,11 @@ hazards:
     detectability: "Alta per il software; da mostrare all'utente con la causa"
     uncertainty: "Frequenza su telefoni reali non nota"
     mitigation:
-      - "Sessione presunta (origin STATE_LOSS) per ogni dispositivo abilitato: perdita del collegamento pericolosa oppure lettura fresca (ENG-014)"
+      - "Sessione presunta (origin STATE_LOSS) per ogni dispositivo abilitato, anche RESEARCH_ONLY: perdita del collegamento pericolosa oppure lettura fresca (ENG-014)"
+      - "Perdita salvata fino alla fine della riconfigurazione: un secondo crash non la fa dimenticare (ENG-016)"
       - "Falsi allarmi possibili e dichiarati"
-    requirements: [INV-009, OBS-018, ENG-014]
-    verification_tests: [OBS-T49, ENG-T10, ENG-T14]
+    requirements: [INV-009, OBS-018, ENG-014, ENG-016]
+    verification_tests: [OBS-T49, ENG-T10, ENG-T14, ENG-T24, ENG-T25]
     validation: [VAL-39]
     residual_risk: "Falsi allarmi dopo una perdita di stato, accettati come prezzo della mitigazione"
     decision: PENDING

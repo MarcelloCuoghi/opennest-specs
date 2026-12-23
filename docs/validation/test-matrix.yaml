@@ -364,7 +364,7 @@ tests:
     steps: ["Rendere illeggibile il database dello stato", "Riavviare l'app"]
     expected: "Sessione presunta (STATE_LOSS) per ogni dispositivo abilitato; poi perdita del collegamento pericolosa oppure lettura fresca; causa mostrata all'utente"
     acceptance: "Nessun dispositivo abilitato resta senza sessione presunta"
-    related_tests: [OBS-T49, ENG-T10, ENG-T14]
+    related_tests: [OBS-T49, ENG-T10, ENG-T14, ENG-T24, ENG-T25]
 
   - id: VAL-40
     hazards: [H-32]

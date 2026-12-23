@@ -1,6 +1,6 @@
 # OpenNest RFC-007: Core Engine & Ports
 
-**Stato:** Accepted 0.1 (2026-12-22)
+**Stato:** Accepted 0.2 (2026-12-23)
 **Progetto:** Nido / OpenNest
 **Data:** 2026-12-21
 **Dipende da:** RFC-001, RFC-002, RFC-003, RFC-004
@@ -43,6 +43,7 @@ Senza questa specifica ogni host (app Android, simulatore, test di integrazione)
 | ENG-013 | Dopo un commit fallito lo stato in memoria resta la base degli input successivi e il commit completo si ritenta a ogni input, finché non riesce (§4.4). |
 | ENG-014 | Uno stato persistito illeggibile non si scarta in silenzio: si conserva per la diagnostica e i dispositivi configurati ripartono con una sessione presunta (§5, RFC-003 §10.4). |
 | ENG-015 | Gli esiti successivi di un effetto, come l'interruzione spontanea di un allarme continuo, rientrano nell'engine come ricevute (§3, §4.2). |
+| ENG-016 | Una perdita di stato fa parte dello stato salvato e sopravvive alla morte del processo; termina solo con un `ConfigurationCompleted` salvato, senza `Configure` rifiutati in sospeso (§5). |
 
 ## 3. Porte e tipi condivisi
 
@@ -80,7 +81,8 @@ data class PersistedState(
     val schemaVersion: Int,
     val safety: SafetyState,
     val alarm: AlarmState,
-    val lastCommitAt: MonotonicInstant?
+    val lastCommitAt: MonotonicInstant?,
+    val stateLost: Boolean                 // perdita non ancora chiusa (§5, ENG-016)
 )
 
 data class StateCommit(val state: PersistedState, val audit: List<AuditEnvelope>)   // snapshot completo
@@ -102,7 +104,8 @@ data class RecoveryGap(val cause: TerminationCause, val detail: String?)
 | `AlertDelivery` | `PlatformAlarmDelivery` (RFC-005 §9) | Registro di intenti con esiti programmabili |
 
 - `PersistedState` è l'**unica** fonte dello stato di sicurezza e di allarme. La serializzazione, versionata, è definita in `core-engine`.
-- La configurazione dei dispositivi (dispositivi associati, profilo, monitoraggio abilitato) è del runtime. A ogni avvio il runtime invia un `Configure` per dispositivo; lo stato di sicurezza ne conserva una copia per la valutazione.
+- `load()` è ripetibile. Dopo uno stato illeggibile restituisce `Unreadable` a ogni chiamata, anche in processi successivi, finché un commit non riesce: spostare o cancellare i dati illeggibili non li trasforma in `Empty`. `Empty` vale solo se non è mai esistito uno stato salvato (ENG-016).
+- La configurazione dei dispositivi (dispositivi associati, profilo, monitoraggio abilitato) è del runtime. A ogni avvio il runtime invia un `Configure` per dispositivo e poi un `ConfigurationCompleted`, anche se non c'è nessun dispositivo associato. Se non riesce a leggere la configurazione non invia `ConfigurationCompleted`: un elenco illeggibile non è un elenco vuoto. Lo stato di sicurezza ne conserva una copia per la valutazione.
 - `RecoveryGap` lo fornisce il runtime con la causa della terminazione precedente, se nota (RFC-005 §10).
 - `DeliveryOutcome` non porta l'istante: la `DeliveryReceipt` la costruisce l'engine con `observedAt = clock.now()`.
 - `execute` non sospende per la durata di un allarme continuo: se lo facesse, l'`ALERT_STOP` della stessa corsia non partirebbe mai e una presa visione non fermerebbe il suono. L'interruzione successiva arriva da `updates` (ENG-015).
@@ -120,6 +123,8 @@ sealed interface EngineInput {
         val firmwareSupported: Boolean,
         val riskReviewConfirmed: Boolean
     ) : EngineInput
+    /** Inviato dopo il `Configure` di tutti i dispositivi associati, a ogni avvio. */
+    data object ConfigurationCompleted : EngineInput
     data class User(val action: AlarmUserAction) : EngineInput
     data object Tick : EngineInput
     // Interno: generato dall'engine, non inviato dall'host.
@@ -156,7 +161,7 @@ Per ogni input estratto dalla coda (ENG-011):
 2. **Scadenza superata.** Se l'input non è un `Tick` e la scadenza pianificata è ≤ `receivedAt` dell'input, l'engine esegue prima un ciclo completo per un `Tick`, con commit ed effetti, e poi l'input. Si confronta `receivedAt`, non `now`: un input arrivato prima della scadenza ma estratto dopo non deve subire una transizione che, al suo arrivo, non era ancora dovuta. Senza questa regola, una riconnessione arrivata dopo un `Tick` mancato cancellerebbe la transizione `LINK_LOST_WITH_POSITIVE_HISTORY` e la sua traccia (R1-08 della revisione).
 3. **Controlli dell'engine** su `Configure`:
    - disattivazione o rimozione senza `riskReviewConfirmed` con incidenti non risolti del dispositivo → rifiuto `RISK_REVIEW_REQUIRED`, solo audit. Il reducer di sicurezza controlla le sessioni, l'engine gli incidenti;
-   - dopo un `LoadResult.Unreadable`, il primo `Configure` di ogni dispositivo nel processo porta `stateLost = true` (§5).
+   - con una perdita di stato aperta, il primo `Configure` di ogni dispositivo porta `stateLost = true` (§5).
 4. **Sicurezza:** una chiamata a `reduceSafety` con l'input instradato:
 
    | Input dell'engine | `SafetyInput` |
@@ -164,7 +169,7 @@ Per ogni input estratto dalla coda (ENG-011):
    | `FromAdapter`, `FromPlatform` | `Adapter`, `Platform` con `receivedAt` |
    | `Configure` | `Configure` con `receivedAt` e `stateLost` |
    | `User(ConfirmPhysicalCheck)` | `Attestation` |
-   | `User` (altre azioni), `Receipt`, `Tick` | `Tick` |
+   | `User` (altre azioni), `Receipt`, `ConfigurationCompleted`, `Tick` | `Tick` |
 
    Se l'esito è `CLOCK_VIOLATION`, l'engine salva solo l'audit, registra un fault diagnostico e non chiama `reduceAlarm`.
 5. **Allarme:** chiamate a `reduceAlarm` in quest'ordine, tutte con gli stessi `now` e `wallClockMs`:
@@ -221,7 +226,14 @@ Se il processo termina prima di un commit riuscito, gli input non salvati sono p
    3. il resto della sequenza di §4.1.
 
    Dopo il commit si eseguono le voci `QUEUED` non obsolete. Il riarmo ha già reso obsolete le voci di revisioni precedenti (RFC-004 §10).
-4. **`Unreadable`:** il file illeggibile si conserva (`diagnosticRef`) e non si sovrascrive. L'engine riparte da uno stato vuoto, registra la perdita nell'audit e pubblica `stateLost = true`. Il primo `Configure` di ogni dispositivo nel processo porta `stateLost = true`, e il reducer di sicurezza apre una sessione presunta per ogni dispositivo abilitato e idoneo (RFC-003 §10.4, H-30).
+4. **`Unreadable`:** il file illeggibile si conserva (`diagnosticRef`) e non si sovrascrive. L'engine riparte da uno stato vuoto, registra la perdita nell'audit e pubblica `stateLost = true`. Il primo `Configure` di ogni dispositivo dopo la perdita porta `stateLost = true`, e il reducer di sicurezza apre una sessione presunta per ogni dispositivo abilitato, qualunque sia la classe (RFC-003 §10.4, H-30).
+
+   **Durata della perdita (ENG-016).** `stateLost` si salva in `PersistedState`, già dal primo commit, e si ricarica con `Loaded`. Senza questo campo, un processo terminato dopo il commit dello stato vuoto e prima di tutti i `Configure` farebbe dimenticare la perdita, e un incidente critico perso resterebbe senza sessione presunta.
+   - «Primo» `Configure` significa che il dispositivo non è ancora nello stato di sicurezza: vale anche tra processi diversi. Un `Configure` rifiutato non conta.
+   - La perdita termina con `ConfigurationCompleted`, nello stesso commit di quell'input. Se in questo processo il primo `Configure` di un dispositivo è stato rifiutato e non ne è seguito uno accettato, la perdita resta aperta. Il runtime invia di nuovo `ConfigurationCompleted` dopo aver corretto la configurazione, oppure al prossimo avvio.
+   - **`load()` che lancia un'eccezione.** Dopo i ritentativi l'engine riparte come con `Unreadable`, ma non esegue commit per tutto il processo (eccezione a ENG-013): i dati potrebbero essere validi e non si sovrascrivono. Restano `persistenceDegraded = true` e `stateLost = true`, che `ConfigurationCompleted` non chiude. Se il processo termina, ciò che è accaduto nel frattempo è perso (H-24) e il successivo riparte dallo stato salvato in precedenza.
+   - Le sessioni presunte già aperte non si chiudono con la perdita: seguono le regole normali.
+   - Se il runtime non invia mai `ConfigurationCompleted`, l'esito è prudente: la perdita resta dichiarata, e un dispositivo associato in seguito parte con una sessione presunta (possibile falso allarme, non mancato).
 5. Solo dopo questo commit l'engine passa a `RUNNING`.
 
 ## 6. Snapshot e audit
@@ -277,7 +289,7 @@ data class AuditEnvelope(
 | ENG-T11 | Host che invia `LinkChanged(CONNECTED)` dopo la prima osservazione | Osservazione storica; il test documenta il vincolo di §4.3. Con l'ordine corretto l'osservazione è corrente |
 | ENG-T12 | Scadenza di R6 superata senza `Tick`, poi `LinkChanged(CONNECTED)` ricevuto dopo la scadenza | Prima un ciclo `Tick` con R6 e `POSSIBLE_SEPARATION`, poi la connessione |
 | ENG-T13 | `ALERT` e `ALERT_STOP` nella stessa corsia; voce obsoleta in coda | Esecuzione nell'ordine dell'outbox; la voce obsoleta non si esegue |
-| ENG-T14 | Dopo `Unreadable`, due `Configure` dello stesso dispositivo | Solo il primo porta `stateLost = true` |
+| ENG-T14 | Dopo `Unreadable`, due `Configure` dello stesso dispositivo; un primo `Configure` rifiutato | Solo il primo accettato apre una sessione presunta; con un rifiuto in sospeso `ConfigurationCompleted` non chiude la perdita |
 | ENG-T15 | Commit fallito, poi riuscito | Stato in memoria conservato; commit completo ritentato al primo input; ricevute intermedie salvate; `persistenceDegraded` torna falso |
 | ENG-T16 | `ConfirmPhysicalCheck` con collegamento perso e `MONITORING_DEGRADED` aperto | L'incidente si risolve con `USER_ATTESTATION`, non con `EVIDENCE` |
 | ENG-T17 | `execute` lancia un'eccezione; `close()` durante un effetto | Ricevuta `UNKNOWN` con `exception:`; nessuna ricevuta e voce `QUEUED`, rieseguita al prossimo avvio |
@@ -287,6 +299,8 @@ data class AuditEnvelope(
 | ENG-T21 | `ALERT` audio continuo accettato da `execute`, poi `DeliveryUpdate` con `FAILED`; `ALERT_STOP` nella stessa corsia mentre l'audio suona | Ricevuta `FAILED` elaborata e riemissione pianificata (RFC-004 §8); l'`ALERT_STOP` parte subito dopo il ritorno di `execute` |
 | ENG-T22 | `execute` ritorna, la ricevuta è in coda e un altro input fa ripartire gli effetti | La voce non si riesegue finché la ricevuta non è salvata |
 | ENG-T23 | Disattivazione con sessione e `riskReviewConfirmed`, seguita dalla chiusura dei collegamenti | Sessione chiusa prima della disconnessione; nessun R5 né R6 |
+| ENG-T24 | Dopo `Unreadable`, crash con il primo commit fallito, prima del primo `Configure`, oppure tra i `Configure` di due dispositivi | Al riavvio `stateLost = true`; sessione presunta per ogni dispositivo non ancora configurato, nessuna riapertura per gli altri |
+| ENG-T25 | `ConfigurationCompleted` salvato, oppure con commit fallito e crash; poi un dispositivo nuovo | Salvato: perdita chiusa, sessioni presunte invariate, nessuna sessione presunta per il dispositivo nuovo. Non salvato: perdita ancora aperta |
 
 ## 9. Decisioni proposte
 
@@ -306,3 +320,4 @@ data class AuditEnvelope(
 |---|---|---|
 | 0.1 | 2026-12-21 | Prima bozza: colma l'assenza, nelle RFC 0.1, di un contratto di orchestrazione tra reducer, persistenza ed effetti. Include i rilievi della revisione indipendente: `LoadResult`, `PersistedState` unica fonte, `StateCommit` come snapshot completo, `RecoveryGap` e `TerminationCause` in core-api, `DeliveryOutcome`; `DeadlineScheduler` con urgenza e callback; costruttore con `CoroutineScope`, `submit` atomico e ammesso prima di `start`, `close()`, `EnginePhase`; ordine canonico per input con `Tick` di recupero; controllo degli incidenti per la disattivazione; esecuzione degli effetti per corsia; commit fallito con ritentativo; stato illeggibile con sessioni presunte; `AuditEnvelope`; requisiti ENG-011…014; ENG-T10 cambiato; test ENG-T12…T19. Seconda verifica: `AlertDelivery.updates` e ENG-015; `Tick` di recupero confrontato con `receivedAt`; urgenza maggiore tra i reducer; chiave in `inFlight` fino al commit della ricevuta; ordine dell'host alla disattivazione; `ProcessRecovered` con `receivedAt`; ENG-T04 e ENG-T12 precisati, ENG-T20…T23. |
 | 0.1 | 2026-12-22 | Decisioni del curatore confermate; `MotionChanged` instradato solo a `reduceSafety` (D-01). Stato `Accepted`. |
+| 0.2 | 2026-12-23 | Perdita di stato persistente: `stateLost` in `PersistedState`, input `ConfigurationCompleted`, ENG-016, contratto di `load()`, ENG-T14 precisato, ENG-T24 e ENG-T25. Nella 0.1 un crash prima del primo `Configure` la faceva dimenticare. Sessione presunta per ogni dispositivo abilitato. Approvata dal curatore. |
