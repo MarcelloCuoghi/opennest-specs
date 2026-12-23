@@ -1,6 +1,6 @@
 # OpenNest RFC-007: Core Engine & Ports
 
-**Stato:** Draft 0.2 (2026-12-23), revisione della 0.1 `Accepted`
+**Stato:** Accepted 0.2 (2026-12-23)
 **Progetto:** Nido / OpenNest
 **Data:** 2026-12-21
 **Dipende da:** RFC-001, RFC-002, RFC-003, RFC-004
@@ -226,7 +226,7 @@ Se il processo termina prima di un commit riuscito, gli input non salvati sono p
    3. il resto della sequenza di §4.1.
 
    Dopo il commit si eseguono le voci `QUEUED` non obsolete. Il riarmo ha già reso obsolete le voci di revisioni precedenti (RFC-004 §10).
-4. **`Unreadable`:** il file illeggibile si conserva (`diagnosticRef`) e non si sovrascrive. L'engine riparte da uno stato vuoto, registra la perdita nell'audit e pubblica `stateLost = true`. Il primo `Configure` di ogni dispositivo dopo la perdita porta `stateLost = true`, e il reducer di sicurezza apre una sessione presunta per ogni dispositivo abilitato e idoneo (RFC-003 §10.4, H-30).
+4. **`Unreadable`:** il file illeggibile si conserva (`diagnosticRef`) e non si sovrascrive. L'engine riparte da uno stato vuoto, registra la perdita nell'audit e pubblica `stateLost = true`. Il primo `Configure` di ogni dispositivo dopo la perdita porta `stateLost = true`, e il reducer di sicurezza apre una sessione presunta per ogni dispositivo abilitato, qualunque sia la classe (RFC-003 §10.4, H-30).
 
    **Durata della perdita (ENG-016).** `stateLost` si salva in `PersistedState`, già dal primo commit, e si ricarica con `Loaded`. Senza questo campo, un processo terminato dopo il commit dello stato vuoto e prima di tutti i `Configure` farebbe dimenticare la perdita, e un incidente critico perso resterebbe senza sessione presunta.
    - «Primo» `Configure` significa che il dispositivo non è ancora nello stato di sicurezza: vale anche tra processi diversi. Un `Configure` rifiutato non conta.
@@ -320,4 +320,4 @@ data class AuditEnvelope(
 |---|---|---|
 | 0.1 | 2026-12-21 | Prima bozza: colma l'assenza, nelle RFC 0.1, di un contratto di orchestrazione tra reducer, persistenza ed effetti. Include i rilievi della revisione indipendente: `LoadResult`, `PersistedState` unica fonte, `StateCommit` come snapshot completo, `RecoveryGap` e `TerminationCause` in core-api, `DeliveryOutcome`; `DeadlineScheduler` con urgenza e callback; costruttore con `CoroutineScope`, `submit` atomico e ammesso prima di `start`, `close()`, `EnginePhase`; ordine canonico per input con `Tick` di recupero; controllo degli incidenti per la disattivazione; esecuzione degli effetti per corsia; commit fallito con ritentativo; stato illeggibile con sessioni presunte; `AuditEnvelope`; requisiti ENG-011…014; ENG-T10 cambiato; test ENG-T12…T19. Seconda verifica: `AlertDelivery.updates` e ENG-015; `Tick` di recupero confrontato con `receivedAt`; urgenza maggiore tra i reducer; chiave in `inFlight` fino al commit della ricevuta; ordine dell'host alla disattivazione; `ProcessRecovered` con `receivedAt`; ENG-T04 e ENG-T12 precisati, ENG-T20…T23. |
 | 0.1 | 2026-12-22 | Decisioni del curatore confermate; `MotionChanged` instradato solo a `reduceSafety` (D-01). Stato `Accepted`. |
-| 0.2 | 2026-12-23 | Perdita di stato persistente: `stateLost` in `PersistedState`, input `ConfigurationCompleted`, ENG-016, contratto di `load()`, ENG-T14 precisato, ENG-T24 e ENG-T25. Nella 0.1 un crash prima del primo `Configure` la faceva dimenticare. Da approvare. |
+| 0.2 | 2026-12-23 | Perdita di stato persistente: `stateLost` in `PersistedState`, input `ConfigurationCompleted`, ENG-016, contratto di `load()`, ENG-T14 precisato, ENG-T24 e ENG-T25. Nella 0.1 un crash prima del primo `Configure` la faceva dimenticare. Sessione presunta per ogni dispositivo abilitato. Approvata dal curatore. |
