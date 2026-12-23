@@ -8,7 +8,7 @@
 | [RFC-004](RFC-004-alarm-policy.md) | Alarm Policy & Escalation | Accepted 0.3 | 001–003 |
 | [RFC-005](RFC-005-android-runtime.md) | Android Monitoring Runtime | Draft 0.2 | 001–004, 007 |
 | [RFC-006](RFC-006-validation-compliance.md) | Validation & Compliance | Draft 0.2 | 001–005, 007 |
-| [RFC-007](RFC-007-core-engine.md) | Core Engine & Ports | Accepted 0.3 | 001–004 |
+| [RFC-007](RFC-007-core-engine.md) | Core Engine & Ports | Draft 0.4 | 001–004 |
 
 ## Processo
 
