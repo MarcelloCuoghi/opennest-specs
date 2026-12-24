@@ -140,7 +140,8 @@ data class TransportRequirements(
     val addressRotation: AddressRotation,
     val advertisesWhenIdle: Boolean?,          // il sensore è rilevabile anche a seduta vuota?
     val maxConcurrentCentrals: Int?,           // coesistenza con l'app originale
-    val requiresContinuousConnection: Boolean
+    val requiresContinuousConnection: Boolean,
+    val livenessProbe: CharacteristicRef?      // caratteristica da leggere per provare che risponde (RFC-005, AND-017); null = non verificata
 )
 
 enum class AddressRotation { NONE, RESOLVABLE, NON_RESOLVABLE, UNKNOWN }
@@ -160,6 +161,8 @@ Semantica di `UpdateMode`:
 - `HEARTBEAT`: il dispositivo ripete lo stato a intervallo noto; il dato vale per un'età massima definita dalla policy per quel segnale (RFC-003 §4).
 - `ON_CHANGE`: il dispositivo notifica **ogni** cambiamento su una connessione attiva. Il dato resta valido finché la connessione su cui è arrivato è ininterrotta (RFC-003 §4). È un'affermazione che va provata con test, non presunta; il runtime verifica la vitalità del collegamento (RFC-005, AND-017).
 - `READ_ON_DEMAND`: lo stato si legge su richiesta; vale per un'età massima definita dalla policy.
+
+`livenessProbe` indica una caratteristica leggibile, la cui lettura non cambia lo stato del dispositivo. Un profilo `ON_CHANGE` che non la dichiara non supera il gate G0, salvo che un'altra prova di risposta della periferica sia documentata: senza, una periferica bloccata resterebbe `CONNECTED` (H-25).
 
 `SIMULATED` è riservato al simulatore e non è un livello di maturità: l'interfaccia lo mostra sempre come «simulazione». Un confronto per ordinale su `MaturityLevel` è vietato: si usa `isOperational()`.
 
@@ -530,3 +533,4 @@ Iniziare con i profili simulati di cuscino e clip prima di integrare hardware re
 | 0.1 | 2026-12-19 | Bozza iniziale. |
 | 0.2 | 2026-12-21 | Requisiti con ID `DEV-`; `CapabilityAccess` senza `UNAVAILABLE`; `DeviceProfile` con semantica di aggiornamento, stato dopo la connessione, ordinamento e requisiti di trasporto; segnale derivato dal valore; l'istante di ricezione esce da `DeviceObservation`; eventi separati tra adattatore e piattaforma; porta `GattLink`; classe `RESEARCH_ONLY` derivata; maturità unificata su L0…L4; test CAP-13…17. Include i rilievi della revisione indipendente: enum di tassonomia; `DEV-012` (`connectSampleFresh`) e `DEV-013` (`connectionId`); validazione del profilo; capacità come mappa per segnale; `adapterVersion`; `dedupKey` unica per emissione; `LinkChanged` con `connectionId` e causa facoltativa e solo informativa; `ConditionsChanged` con insieme completo; `Identification` sealed e identificazione a ogni connessione; contratto delle coroutine; tipi di supporto di `GattLink` provvisori; classe condizionata all'ordinamento; `isOperational()`; CAP-08 spostato su AND-T05; CAP-01, 04, 09, 10, 12 precisati; test CAP-18…22. Seconda verifica: `DeviceId` mai riusato; rimando a RFC-003 §8.3 corretto. Analisi: `scaffolding/analyses/2026-12-21-revisione-specifiche/`. |
 | 0.2 | 2026-12-22 | Decisioni del curatore confermate; D-01 modificata: `PlatformEvent.MotionChanged` e `PhoneMotion`, contesto di viaggio del telefono. Stato `Accepted`. |
+| 0.3 (proposta) | 2026-12-24 | §4: `livenessProbe` in `TransportRequirements`. **Da approvare dal curatore.** |
