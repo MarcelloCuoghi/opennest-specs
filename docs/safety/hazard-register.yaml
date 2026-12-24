@@ -514,7 +514,7 @@ hazards:
     causal_chain: "Android: nessun onConnectionStateChange → runtime: nessun LinkChanged(DISCONNECTED) → Core: l'ultimo record ON_CHANGE resta CURRENT → MONITORING su una connessione che non esiste → nessun POSSIBLE_SEPARATION all'allontanamento. Con HEARTBEAT: record STALE su un collegamento ancora CONNECTED → solo MONITORING_DEGRADED WARNING, mai critico"
     consequence: "Mancato allarme"
     severity: CATASTROPHIC
-    detectability: "Bassa: lo stato mostrato resta MONITORING"
+    detectability: "Bassa: lo stato mostrato resta MONITORING; con HEARTBEAT resta un avviso"
     uncertainty: "Comportamento noto solo dall'implementazione AOSP, non dal reference; variazioni OEM non misurate"
     mitigation:
       - "ACTION_STATE_CHANGED → ConditionsChanged con RADIO_OFF e LinkChanged(DISCONNECTED, RADIO_OFF) per ogni dispositivo (AND-018); riavvio dello stack senza broadcast → caduta rilevata dalla prova di vitalità o dal fallimento GATT, con causa TIMEOUT (AND-017, RFC-005 §7.4)"
