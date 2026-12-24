@@ -1,6 +1,6 @@
 # OpenNest RFC-005: Android Monitoring Runtime
 
-**Stato:** Draft 0.2
+**Stato:** Draft 0.3
 **Progetto:** Nido / OpenNest
 **Data:** 2026-12-21
 **Dipende da:** RFC-001, RFC-002, RFC-003, RFC-004, RFC-007
@@ -719,13 +719,13 @@ Nessuna milestone è una dichiarazione di protezione.
 - D-01: perdita del collegamento in viaggio come avviso e allarme critico alla fine del viaggio, con il contesto di viaggio facoltativo di §6.3.
 - Regola di AND-016: una terminazione voluta dall'utente non disattiva il monitoraggio; alla ripartenza il monitoraggio riprende con un avviso. La regola opposta impedirebbe di monitorare il viaggio successivo senza un'azione dell'utente (Allegato A 1(b)).
 - AND-013: uso accanto a un dispositivo reale solo da L3, nell'ambito validato.
+- Prova di vitalità con una caratteristica del profilo (AND-017) e anche a schermo spento (AND-025), confermata il 2026-12-24.
 
 **Aperte:**
 - Strategia di attivazione automatica (§4.5), permesso companion (§4.1) e tipo FGS (`connectedDevice` o `systemExempted`, §5): da decidere con le misure di M2. Il tipo predefinito resta `connectedDevice`.
 - Sorgente del contesto di viaggio (riconoscimento dell'attività, velocità dalla posizione o entrambe), permessi e soglia di velocità (§6.3): da decidere con le misure di M2.
 - Componente `directBootAware` con stato minimo (§8.3): da valutare in M5.
 - `setAlarmClock` per l'escalation (§8.1) e suono del canale con `FLAG_INSISTENT` come secondo percorso acustico (§9.2): da valutare in M4.
-- Prova di vitalità con una caratteristica del profilo (AND-017) e a schermo spento (AND-025): proposta del 2026-12-24, da approvare.
 - Valori di `linkLivenessMs` (AND-017), `linkLivenessIdleMs` (AND-025) e soglia di batteria del telefono (§8.4): da misurare.
 - Più telefoni per lo stesso dispositivo: fuori dalla serie 0.x.
 - È necessario un allarme hardware indipendente per coprire telefono spento, arresto forzato, riavvio senza sblocco e notifiche soppresse? Questione per RFC-006.
@@ -765,4 +765,4 @@ Nessuna milestone è una dichiarazione di protezione.
 | 0.2 | 2026-12-23 | §6.1: effetto sulla prontezza dello stato dell'engine e della configurazione. Confermato dal curatore. |
 | 0.2 | 2026-12-23 | §5: arresto del servizio senza dispositivi abilitati; in quel caso un incidente del solo telefono non lo tiene attivo. §14: modulo `simulated-transport`. |
 | 0.2 | 2026-12-23 | §6.3: `IN_VEHICLE` a bassa velocità vale `STATIONARY`; riconferma solo con una lettura nuova. Confermato dal curatore. |
-| 0.3 (proposta) | 2026-12-24 | AND-017: prova con una caratteristica del profilo, non con l'RSSI. AND-025 e §7.4: vitalità a schermo spento. Test AND-T48. **Da approvare dal curatore.** |
+| 0.3 | 2026-12-24 | AND-017: prova con una caratteristica del profilo, non con l'RSSI. AND-025 e §7.4: vitalità a schermo spento. Test AND-T48. Approvata dal curatore; RFC ancora in bozza fino a M2. |

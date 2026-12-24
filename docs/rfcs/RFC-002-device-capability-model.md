@@ -1,6 +1,6 @@
 # OpenNest RFC-002: Device Capability Model
 
-**Stato:** Accepted 0.2 (2026-12-22)
+**Stato:** Accepted 0.3 (2026-12-22)
 **Progetto:** Nido / OpenNest
 **Data:** 2026-12-21
 **Dipende da:** RFC-001
@@ -533,4 +533,4 @@ Iniziare con i profili simulati di cuscino e clip prima di integrare hardware re
 | 0.1 | 2026-12-19 | Bozza iniziale. |
 | 0.2 | 2026-12-21 | Requisiti con ID `DEV-`; `CapabilityAccess` senza `UNAVAILABLE`; `DeviceProfile` con semantica di aggiornamento, stato dopo la connessione, ordinamento e requisiti di trasporto; segnale derivato dal valore; l'istante di ricezione esce da `DeviceObservation`; eventi separati tra adattatore e piattaforma; porta `GattLink`; classe `RESEARCH_ONLY` derivata; maturità unificata su L0…L4; test CAP-13…17. Include i rilievi della revisione indipendente: enum di tassonomia; `DEV-012` (`connectSampleFresh`) e `DEV-013` (`connectionId`); validazione del profilo; capacità come mappa per segnale; `adapterVersion`; `dedupKey` unica per emissione; `LinkChanged` con `connectionId` e causa facoltativa e solo informativa; `ConditionsChanged` con insieme completo; `Identification` sealed e identificazione a ogni connessione; contratto delle coroutine; tipi di supporto di `GattLink` provvisori; classe condizionata all'ordinamento; `isOperational()`; CAP-08 spostato su AND-T05; CAP-01, 04, 09, 10, 12 precisati; test CAP-18…22. Seconda verifica: `DeviceId` mai riusato; rimando a RFC-003 §8.3 corretto. Analisi: `scaffolding/analyses/2026-12-21-revisione-specifiche/`. |
 | 0.2 | 2026-12-22 | Decisioni del curatore confermate; D-01 modificata: `PlatformEvent.MotionChanged` e `PhoneMotion`, contesto di viaggio del telefono. Stato `Accepted`. |
-| 0.3 (proposta) | 2026-12-24 | §4: `livenessProbe` in `TransportRequirements`. **Da approvare dal curatore.** |
+| 0.3 | 2026-12-24 | §4: `livenessProbe` in `TransportRequirements`. Approvata dal curatore. |
