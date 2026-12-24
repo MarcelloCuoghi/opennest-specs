@@ -523,7 +523,7 @@ hazards:
     requirements: [AND-017, AND-018, AND-025, AND-026]
     verification_tests: [OBS-T46, AND-T31, AND-T48, AND-T49, OBS-T54]
     validation: [VAL-34]
-    residual_risk: "Da valutare dopo le misure su più OEM. A schermo spento la chiusura per silenzio può ritardare; un dispositivo HEARTBEAT che si riconnette e tace può dare l'allarme critico anche al volante (RFC-005 §7.4)"
+    residual_risk: "Da valutare dopo le misure su più OEM. A schermo spento la chiusura per silenzio può ritardare; un dispositivo HEARTBEAT che si riconnette e tace può dare l'allarme critico anche al volante; con un firmware HEARTBEAT non supportato il silenzio non si rileva (RFC-005 §7.4)"
     decision: PENDING
     reviewer: MarcelloCuoghi
     status: OPEN
