@@ -1,6 +1,6 @@
 # OpenNest RFC-002: Device Capability Model
 
-**Stato:** Accepted 0.3 (2026-12-22)
+**Stato:** Accepted 0.3 (2026-12-24)
 **Progetto:** Nido / OpenNest
 **Data:** 2026-12-21
 **Dipende da:** RFC-001
