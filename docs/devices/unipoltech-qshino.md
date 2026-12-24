@@ -38,7 +38,7 @@ Nessun valore provato: gate G0 non eseguito.
 | `stateOnConnect` | ? | | |
 | `ordering` (`OrderingGuarantee`) | ? | | |
 | `connectSampleFresh` | ? | | |
-| Letture ripetibili senza effetti (`livenessProbe`, letture `HEARTBEAT`) | ? | | |
+| Letture ripetibili senza effetti (`livenessProbe`, letture `HEARTBEAT` e `READ_ON_DEMAND`) | ? | | |
 | `requiresBonding` | ? | Il libretto fa selezionare il cuscino dal menu Bluetooth del sistema durante l'associazione [Libretto, §3]: indizio da verificare | |
 | `addressRotation` | ? | | |
 | `advertisesWhenIdle` | ? | Indizio contrario nelle FAQ (associazione solo con il bambino seduto) | |

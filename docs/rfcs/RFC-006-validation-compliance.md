@@ -152,14 +152,14 @@ Gli esiti di ogni gate si registrano in [`docs/safety/release-gates.md`](../safe
 
 ### G0: evidenza di protocollo
 
-Ogni voce ha valore, evidenza e test nella sezione «Semantica e trasporto» della scheda del dispositivo ([modello](../devices/_template.md)). Un campo non provato resta `?` e vale come il caso più sfavorevole (per esempio una sola centrale ammessa, nessuna compatibilità CDM); `UpdateMode`, `StateOnConnect`, `OrderingGuarantee` e `connectSampleFresh` del segnale primario vanno sempre provati.
+Ogni voce ha valore, evidenza e test nella sezione «Semantica e trasporto» della scheda del dispositivo ([modello](../devices/_template.md)). Un campo non provato resta `?` e vale come il caso più sfavorevole (per esempio una sola centrale ammessa, nessuna compatibilità CDM); `UpdateMode`, `StateOnConnect`, `OrderingGuarantee` e `connectSampleFresh` del segnale primario e le letture ripetibili vanno sempre provati.
 
 - [ ] Modello, revisione hardware e firmware identificati; metodo di identificazione del firmware a ogni connessione documentato.
 - [ ] Autenticazione, pairing e bonding (`requiresBonding`) e rotazione degli indirizzi (`addressRotation`) documentati.
 - [ ] Capacità realmente leggibili, non solo dichiarate dal produttore (`CapabilityAccess`).
 - [ ] `UpdateMode`, intervallo di heartbeat, `StateOnConnect` e `OrderingGuarantee` provati (RFC-002 §4).
 - [ ] Freschezza della lettura alla connessione provata (`connectSampleFresh`): un valore in cache non conta come lettura fresca.
-- [ ] Letture ripetibili: la lettura di `livenessProbe` (`ON_CHANGE`) e tutte quelle dell'adattatore (`HEARTBEAT`) non cambiano lo stato del dispositivo, anche ripetute a lungo (RFC-002 §4, RFC-005 §7.4).
+- [ ] Letture ripetibili: la lettura di `livenessProbe` (`ON_CHANGE`) e tutte quelle dell'adattatore (`HEARTBEAT`, `READ_ON_DEMAND`) non cambiano lo stato del dispositivo, ripetute almeno per la durata di una sessione di prova, con numero e intervallo registrati (RFC-002 §4, RFC-005 §7.4).
 - [ ] Rilevabilità a seduta vuota (`advertisesWhenIdle`) e necessità di connessione continua (`requiresContinuousConnection`) provate.
 - [ ] Compatibilità con l'associazione `CompanionDeviceManager` provata (RFC-005 §4).
 - [ ] Parametri di connessione e supervision timeout misurati (H-21).
