@@ -33,6 +33,7 @@ Nessun valore provato: gate G0 non eseguito.
 | `stateOnConnect` | ? | | |
 | `ordering` (`OrderingGuarantee`) | ? | | |
 | `connectSampleFresh` | ? | | |
+| Letture ripetibili senza effetti (`livenessProbe`, letture `HEARTBEAT`) | ? | | |
 | `requiresBonding` | ? | | |
 | `addressRotation` | ? | | |
 | `advertisesWhenIdle` | ? | | |

@@ -26,6 +26,7 @@ Valori provati al gate G0 (RFC-006 §7). `?` = non verificato, non «assente». 
 | `stateOnConnect` | ? | | |
 | `ordering` (`OrderingGuarantee`) | ? | | |
 | `connectSampleFresh` | ? | | |
+| Letture ripetibili senza effetti (`livenessProbe`, letture `HEARTBEAT`) | ? | | |
 | `requiresBonding` | ? | | |
 | `addressRotation` | ? | | |
 | `advertisesWhenIdle` | ? | | |
