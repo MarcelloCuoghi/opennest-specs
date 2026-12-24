@@ -519,9 +519,9 @@ hazards:
     mitigation:
       - "ACTION_STATE_CHANGED → ConditionsChanged con RADIO_OFF e LinkChanged(DISCONNECTED, RADIO_OFF) per ogni dispositivo (AND-018); riavvio dello stack senza broadcast → caduta rilevata dalla prova di vitalità o dal fallimento GATT, con causa TIMEOUT (AND-017, RFC-005 §7.4)"
       - "Nel Core, RADIO_OFF o TRANSPORT_PERMISSION_MISSING forzano il collegamento a non connesso"
-      - "Vitalità del collegamento in sessione per i profili ON_CHANGE (AND-017)"
-    requirements: [AND-017, AND-018, AND-025]
-    verification_tests: [OBS-T46, AND-T31, AND-T48, OBS-T54]
+      - "Vitalità del collegamento in sessione per i profili ON_CHANGE (AND-017) e chiusura per silenzio per i profili HEARTBEAT (AND-026)"
+    requirements: [AND-017, AND-018, AND-025, AND-026]
+    verification_tests: [OBS-T46, AND-T31, AND-T48, AND-T49, OBS-T54]
     validation: [VAL-34]
     residual_risk: "Da valutare dopo le misure su più OEM"
     decision: PENDING
@@ -673,8 +673,8 @@ hazards:
     detectability: "Bassa per l'utente"
     uncertainty: "Differenze tra primo piano e background per OEM non misurate"
     mitigation:
-      - "Test d'avviso eseguito dal servizio a schermo spento, con l'esito dell'audio focus registrato"
-    requirements: [AND-009, AND-012]
+      - "Test d'avviso eseguito a monitoraggio disattivato da un servizio avviato dal background a schermo spento, con l'esito di ogni canale e la percezione dell'utente registrati (AND-027)"
+    requirements: [AND-009, AND-012, AND-027]
     verification_tests: [AND-T21]
     validation: [VAL-41]
     residual_risk: "Da valutare dopo le prove su più OEM"

@@ -1,6 +1,6 @@
 # OpenNest RFC-005: Android Monitoring Runtime
 
-**Stato:** Draft 0.3
+**Stato:** Draft 0.4
 **Progetto:** Nido / OpenNest
 **Data:** 2026-12-21
 **Dipende da:** RFC-001, RFC-002, RFC-003, RFC-004, RFC-007
@@ -59,6 +59,8 @@ AdapterEvent / PlatformEvent -> OpenNestEngine -> AlarmIntent -> PlatformAlarmDe
 | AND-023 | Il contesto di viaggio (§6.3; evento `MotionChanged` di RFC-002 §6) è facoltativo e si deriva sul telefono. Al Core arriva solo la categoria: coordinate, velocità e attività grezze non escono mai dalla memoria del processo, né nei log, né nella persistenza, né nell'esportazione diagnostica, che non contiene nemmeno la sequenza delle categorie. Con sorgente assente, permesso negato, servizi di localizzazione spenti o dati inaffidabili il runtime invia `UNKNOWN`. |
 | AND-024 | Un dispositivo appena associato si abilita al monitoraggio solo dopo un cambio di stato di prova (carico posato e tolto, clip chiusa e aperta) osservato **da quel dispositivo** durante la configurazione guidata. Senza conferma resta `SETUP_REQUIRED` (§6.2, H-22). |
 | AND-025 | La prova di vitalità non dipende dai soli timer del processo, che si fermano con la CPU sospesa. In sessione la prova successiva è coperta anche da un allarme di sistema, con cadenza `linkLivenessIdleMs`. A ogni risveglio del processo per qualunque causa, una prova scaduta si esegue subito. Il ritardo effettivo si misura e si dichiara nel profilo (§7.4, H-20, H-25). |
+| AND-026 | In sessione, per i profili il cui segnale primario è `HEARTBEAT`, il runtime chiude il collegamento se dal dispositivo non arriva nulla (né notifiche né risposte GATT riuscite) per `heartbeatSilenceMs`: chiude il `BluetoothGatt`, invia `LinkChanged(DISCONNECTED, TIMEOUT)` e riconnette (AND-019). `heartbeatSilenceMs` non è mai minore di `maxObservationAgeMs` del segnale primario (RFC-003 §4.3). Anche questa scadenza vale a schermo spento, come in AND-025. È un valore di simulazione finché non è misurato (H-25). |
+| AND-027 | Il test d'avviso (§9.5) si esegue solo senza dispositivi abilitati, sessioni o incidenti aperti. È superato solo se la consegna è partita da un servizio avviato dal background a schermo spento, la piattaforma ha accettato suono, vibrazione e notifica senza guasti successivi e l'utente conferma di averli percepiti tutti e tre. Ogni altro esito lascia `ALERT_TEST_NOT_PASSED` (H-33). |
 
 ## 3. Piattaforma
 
@@ -392,7 +394,12 @@ ANY -> BLOCKED / UNSUPPORTED / FAULT
 
 ### 7.4 Vitalità e stato dell'adattatore
 
-- **AND-017, vitalità.** Senza traffico un sensore `ON_CHANGE` è indistinguibile da un collegamento morto che non ha notificato la caduta. La prova periodica di vitalità chiude questo vuoto (H-25). Per i profili `HEARTBEAT` basta l'età massima del record; per `READ_ON_DEMAND` fa da prova la lettura periodica stessa.
+- **AND-017, vitalità.** Senza traffico un sensore `ON_CHANGE` è indistinguibile da un collegamento morto che non ha notificato la caduta. La prova periodica di vitalità chiude questo vuoto (H-25). Per `READ_ON_DEMAND` fa da prova la lettura periodica stessa; per `HEARTBEAT` vale AND-026.
+- **AND-026, silenzio di un sensore `HEARTBEAT`.** L'età massima del record rende il dato `STALE`, ma non chiude il collegamento: se lo stack si blocca senza callback resterebbe solo un avviso (`OBSERVATION_STALE`), mai critico e senza riconnessione. Un profilo solo a notifiche non ha operazioni GATT che possano fallire al suo posto.
+  - Il silenzio si misura su **tutto** il traffico ricevuto. Se il primario tace ma arrivano altre notifiche, il collegamento funziona: resta l'avviso del Core.
+  - `heartbeatSilenceMs` non precede mai l'età massima: qualche notifica persa produce prima il dato `STALE`, poi la chiusura.
+  - Per il Core è una perdita non locale. Con il seggiolino occupato, se la riconnessione non si completa entro la grazia, si apre l'allarme critico; in viaggio valgono le regole della perdita in viaggio (RFC-003 §5.5).
+  - Se il dispositivo si riconnette ma continua a tacere, il collegamento torna `CONNECTED` e la grazia si azzera (RFC-003 §5.2): resta un avviso, e il ciclo si ripete. È un limite dichiarato (H-25), non un monitoraggio attivo.
 - **AND-025, schermo spento.** Le due cadute si scoprono in modo diverso:
   - *collegamento perso* (telefono lontano): il controller Bluetooth lo rileva dopo il supervision timeout e il callback sveglia il processo. Non serve la prova di vitalità. Da confermare per telefono a schermo spento (AND-T29);
   - *periferica bloccata che tiene vivo il collegamento radio*: la scopre solo la prova. Con i soli timer sono state misurate pause di circa 30 minuti a schermo spento (Pixel 9a, una notte).
@@ -519,10 +526,21 @@ enum class PlatformDeliveryResult {
 
 Un test eseguito da un'activity visibile soddisfa le regole su audio, FGS e Doze, mentre l'allarme reale parte da un servizio avviato dal background a schermo spento. Un test superato in primo piano non prova quindi il percorso reale (H-33).
 
-- Il test segue lo stesso percorso dell'allarme reale: servizio avviato dal background, per esempio con un allarme esatto programmato dopo che l'utente ha spento lo schermo, nessuna activity visibile e schermo spento. La procedura esatta si definisce in M4.
-- Il test è etichettato «solo prova». Si registrano l'esito dell'audio focus, l'esito della notifica e, a parte, la percezione confermata dall'utente.
+**Quando si può fare (AND-027).** Solo senza dispositivi abilitati, sessioni o incidenti aperti. Con il monitoraggio attivo il servizio è già in esecuzione, forse avviato dall'app visibile: il test riuscirebbe anche dove un allarme vero non partirebbe. Serve anche il permesso di allarme esatto, che consente l'avvio di un servizio in foreground dal background. Se manca, il percorso non è riproducibile.
+
+**Procedura.**
+1. L'utente avvia il test dall'app, che spiega che cosa succederà e chiede di spegnere lo schermo.
+2. Nido programma un allarme esatto. Nel frattempo non tiene attivo alcun servizio in foreground.
+3. Quando l'allarme scatta, Nido controlla lo schermo spento, nessuna activity visibile e nessun servizio già in foreground. Se una condizione manca il test **non è valido**: non suona, non vale come fallito e si può ripetere.
+4. Il receiver avvia il servizio in foreground. L'avviso parte dal servizio con la stessa `PlatformAlarmDelivery` dell'allarme reale: suono, vibrazione continua e notifica su `nido.critical`, con testo «solo prova». Non passa dal Core: non crea incidenti e non entra nell'audit.
+5. L'avviso si ferma quando l'utente riapre l'app o dopo un tempo massimo. L'app chiede poi, separatamente, se ha sentito il suono, sentito la vibrazione e visto la notifica.
+
+**Esito.** Si registrano l'esito di ogni canale, compresi l'audio focus e i guasti successivi all'avvio, e, a parte, le tre risposte dell'utente. Il test è superato solo con tutti gli esiti accettati **e** tre risposte positive. Su un telefono senza vibratore il test non si supera: il limite si dichiara.
+
+- Se durante il test si abilita un dispositivo, il test si annulla: non deve confondersi con un allarme reale.
 - Se il percorso in background non è riproducibile sul telefono, il test in primo piano vale solo come prova di percezione. La prontezza resta `DEGRADED` (`ALERT_TEST_NOT_PASSED`) e il limite si dichiara.
-- Il test si ripete dopo ogni aggiornamento di Android o dell'app e dopo un cambio del target SDK.
+- Il test si ripete dopo ogni aggiornamento di Android o dell'app e dopo un cambio del target SDK. L'esito si salva con la versione del sistema e dell'app: se una cambia non vale più. Per ripeterlo bisogna disattivare il monitoraggio. Nido non lo disattiva da sola: segnala il blocco.
+- Un test superato prova quel percorso, su quel telefono e in quel momento. Non garantisce un allarme futuro.
 
 ## 10. Persistenza e ripristino
 
@@ -641,7 +659,7 @@ Si provano almeno dispositivi rappresentativi di **Google Pixel, Samsung Galaxy,
 | AND-T18 | Processo terminato durante un allarme | Incidente e outbox ripristinati; nessuna ricevuta falsa |
 | AND-T19 | Cambio di firmware del dispositivo dopo l'associazione | Firmware riletto alla connessione successiva; `attach` non raccolto e `FIRMWARE_UNSUPPORTED` fino alla validazione |
 | AND-T20 | Telefono scarico | Impossibilità di avviso documentata |
-| AND-T21 | Test d'avviso | Eseguito dal servizio avviato dal background a schermo spento; esito dell'audio focus e della notifica registrati; percezione dell'utente registrata a parte; un test solo in primo piano lascia `ALERT_TEST_NOT_PASSED` (H-33) |
+| AND-T21 | Test d'avviso (§9.5): (a) a schermo spento; (b) con schermo acceso o app visibile; (c) con un dispositivo abilitato; (d) un canale rifiutato, un guasto dopo l'avvio o una risposta negativa; (e) dopo un aggiornamento | (a) Eseguito dal servizio avviato dal background; esito di ogni canale e dell'audio focus registrati, percezione registrata a parte; (b) test non valido; (c) test non avviabile; (d), (b) e (c) lasciano `ALERT_TEST_NOT_PASSED`; (e) l'esito precedente non vale più (AND-027, H-33) |
 | AND-T22 | Job ritardati dalla quota | Nessun tempo critico dipende da job |
 | AND-T23 | Abilitazione senza associazione | `SETUP_REQUIRED` |
 | AND-T24 | Dispositivo non rilevabile tramite advertising quando è occupato | Strategia diversa da `COMPANION_PRESENCE`; se nessuna strategia automatica è provata, `MANUAL_ONLY` con «attivazione automatica non disponibile»; nessuna falsa prontezza |
@@ -669,6 +687,7 @@ Si provano almeno dispositivi rappresentativi di **Google Pixel, Samsung Galaxy,
 | AND-T46 | Consumo di batteria e latenza delle transizioni sui telefoni della matrice; ricerca di coordinate, velocità e sequenze di categorie in log, database ed esportazione; riconferma periodica di `VEHICLE_MOVING` | Valori misurati per la decisione di M2; nessuna coordinata, velocità o sequenza di categorie esportata (AND-023); conferme più frequenti di `motionMaxAgeMs` |
 | AND-T47 | Due dispositivi simulati dello stesso modello vicini; associazione del primo, cambio di stato di prova eseguito sul secondo | Associazione non confermata, dispositivo `SETUP_REQUIRED`; con il cambio di stato sul primo, conferma e abilitazione (AND-024) |
 | AND-T48 | Periferica che smette di rispondere tenendo vivo il collegamento radio, con sessione attiva, schermo spento e telefono in Doze | Caduta rilevata con `TIMEOUT`; tempo di rilevamento misurato con e senza permesso di allarme esatto; nessuna scadenza dell'engine ritardata dalle prove di vitalità (AND-025) |
+| AND-T49 | Profilo `HEARTBEAT` in sessione: (a) nessun traffico, senza callback di disconnessione; (b) tace solo il segnale primario; (c) si perde qualche notifica; (d) il dispositivo si riconnette ma continua a tacere | (a) Dato `STALE`, poi `LinkChanged(DISCONNECTED, TIMEOUT)` dopo `heartbeatSilenceMs` e riconnessione; allarme critico se la riconnessione non si completa entro la grazia; (b), (c) collegamento non chiuso; (d) mai `MONITORING`; resta aperto almeno un incidente (AND-026, H-25) |
 
 Ogni esecuzione usa il formato dei risultati di RFC-006 §10. Si registrano:
 - modello, build fingerprint, versione di Android e target SDK, politica energetica dell'OEM;
@@ -705,7 +724,7 @@ Il simulatore supporta i test del runtime con un **trasporto finto**, prima che 
 
 1. **M1, guscio del runtime.** Prontezza (§6.1), ciclo di vita del servizio, `RoomStateStore` con `LoadResult`, engine ospitato con `start(previous)`, `Configure`, trasporto finto. Test: AND-T15, AND-T23, AND-T39, AND-T40, AND-T47.
 2. **M2, attivazione e scoperta.** Prova di concetto CDM e servizio continuo (§4.5) con misure; decisione su strategia, permessi companion, tipo FGS e dichiarazione Play; sorgente del contesto di viaggio. Test: AND-T16, AND-T17, AND-T24, AND-T28, AND-T36, AND-T37, AND-T43…T46.
-3. **M3, sessione BLE.** Coda GATT, `GattLink`, `connectionId`, riconnessione persistente, vitalità, stato dell'adattatore, sottoscrizioni, sincronizzazione, firmware a ogni connessione. Test: AND-T04, AND-T12, AND-T13, AND-T14, AND-T19, AND-T29, AND-T31, AND-T38, AND-T48.
+3. **M3, sessione BLE.** Coda GATT, `GattLink`, `connectionId`, riconnessione persistente, vitalità, stato dell'adattatore, sottoscrizioni, sincronizzazione, firmware a ogni connessione. Test: AND-T04, AND-T12, AND-T13, AND-T14, AND-T19, AND-T29, AND-T31, AND-T38, AND-T48, AND-T49.
 4. **M4, consegna degli allarmi.** Canali, audio per target, vibrazione, conteggio dei contributi, rilevazione dei blocchi, test d'avviso in background, scadenze con wake lock e allarmi esatti. Test: AND-T06, AND-T07, AND-T08, AND-T21, AND-T22, AND-T25, AND-T26, AND-T30, AND-T42.
 5. **M5, prove di ripristino.** Riavvio, riavvio senza sblocco, aggiornamento, «Stop», arresto forzato, rimozione dai recenti, terminazioni OEM, revoca dei permessi, ibernazione, batteria, più dispositivi. Test: AND-T02, AND-T03, AND-T05, AND-T09, AND-T10, AND-T11, AND-T18, AND-T20, AND-T32…T35, AND-T41.
 6. **M6, validazione per dispositivo.** Adattatori di ricerca UnipolTech Qshino (primo dispositivo per il G0, decisione del curatore) e Chicco Easy-Tech, poi evidenze di laboratorio (AND-T01, AND-T27). Si lavora solo su banco di prova, senza bambini e mai su un dispositivo in uso reale (AND-013).
@@ -720,13 +739,14 @@ Nessuna milestone è una dichiarazione di protezione.
 - Regola di AND-016: una terminazione voluta dall'utente non disattiva il monitoraggio; alla ripartenza il monitoraggio riprende con un avviso. La regola opposta impedirebbe di monitorare il viaggio successivo senza un'azione dell'utente (Allegato A 1(b)).
 - AND-013: uso accanto a un dispositivo reale solo da L3, nell'ambito validato.
 - Prova di vitalità con una caratteristica del profilo (AND-017) e anche a schermo spento (AND-025), confermata il 2026-12-24.
+- Chiusura del collegamento quando un dispositivo `HEARTBEAT` tace (AND-026) e test d'avviso solo a monitoraggio disattivato, con conferma della percezione (AND-027, §9.5): principio confermato il 2026-12-24.
 
 **Aperte:**
 - Strategia di attivazione automatica (§4.5), permesso companion (§4.1) e tipo FGS (`connectedDevice` o `systemExempted`, §5): da decidere con le misure di M2. Il tipo predefinito resta `connectedDevice`.
 - Sorgente del contesto di viaggio (riconoscimento dell'attività, velocità dalla posizione o entrambe), permessi e soglia di velocità (§6.3): da decidere con le misure di M2.
 - Componente `directBootAware` con stato minimo (§8.3): da valutare in M5.
 - `setAlarmClock` per l'escalation (§8.1) e suono del canale con `FLAG_INSISTENT` come secondo percorso acustico (§9.2): da valutare in M4.
-- Valori di `linkLivenessMs` (AND-017), `linkLivenessIdleMs` (AND-025) e soglia di batteria del telefono (§8.4): da misurare.
+- Valori di `linkLivenessMs` (AND-017), `linkLivenessIdleMs` (AND-025), `heartbeatSilenceMs` (AND-026) e soglia di batteria del telefono (§8.4): da misurare.
 - Più telefoni per lo stesso dispositivo: fuori dalla serie 0.x.
 - È necessario un allarme hardware indipendente per coprire telefono spento, arresto forzato, riavvio senza sblocco e notifiche soppresse? Questione per RFC-006.
 
@@ -766,3 +786,4 @@ Nessuna milestone è una dichiarazione di protezione.
 | 0.2 | 2026-12-23 | §5: arresto del servizio senza dispositivi abilitati; in quel caso un incidente del solo telefono non lo tiene attivo. §14: modulo `simulated-transport`. |
 | 0.2 | 2026-12-23 | §6.3: `IN_VEHICLE` a bassa velocità vale `STATIONARY`; riconferma solo con una lettura nuova. Confermato dal curatore. |
 | 0.3 | 2026-12-24 | AND-017: prova con una caratteristica del profilo, non con l'RSSI. AND-025 e §7.4: vitalità a schermo spento. Test AND-T48. Approvata dal curatore; RFC ancora in bozza fino a M2. |
+| 0.4 | 2026-12-24 | AND-026 e §7.4: chiusura del collegamento quando un dispositivo `HEARTBEAT` tace. AND-027 e §9.5: condizioni, procedura ed esito del test d'avviso. Test AND-T49, AND-T21 riformulato. |
