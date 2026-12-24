@@ -520,8 +520,8 @@ hazards:
       - "ACTION_STATE_CHANGED → ConditionsChanged con RADIO_OFF e LinkChanged(DISCONNECTED, RADIO_OFF) per ogni dispositivo (AND-018); riavvio dello stack senza broadcast → caduta rilevata dalla prova di vitalità o dal fallimento GATT, con causa TIMEOUT (AND-017, RFC-005 §7.4)"
       - "Nel Core, RADIO_OFF o TRANSPORT_PERMISSION_MISSING forzano il collegamento a non connesso"
       - "Vitalità del collegamento in sessione per i profili ON_CHANGE (AND-017)"
-    requirements: [AND-017, AND-018]
-    verification_tests: [OBS-T46, AND-T31, OBS-T54]
+    requirements: [AND-017, AND-018, AND-025]
+    verification_tests: [OBS-T46, AND-T31, AND-T48, OBS-T54]
     validation: [VAL-34]
     residual_risk: "Da valutare dopo le misure su più OEM"
     decision: PENDING

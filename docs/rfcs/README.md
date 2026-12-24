@@ -3,10 +3,10 @@
 | RFC | Titolo | Stato | Dipende da |
 |---|---|---|---|
 | [RFC-001](RFC-001-safety-model.md) | Safety Model | Accepted 0.2 | — |
-| [RFC-002](RFC-002-device-capability-model.md) | Device Capability Model | Accepted 0.2 | 001 |
+| [RFC-002](RFC-002-device-capability-model.md) | Device Capability Model | Accepted 0.3 | 001 |
 | [RFC-003](RFC-003-observation-lifecycle.md) | Observation Lifecycle & Safety Evaluation | Accepted 0.2 | 001, 002 |
 | [RFC-004](RFC-004-alarm-policy.md) | Alarm Policy & Escalation | Accepted 0.3 | 001–003 |
-| [RFC-005](RFC-005-android-runtime.md) | Android Monitoring Runtime | Draft 0.2 | 001–004, 007 |
+| [RFC-005](RFC-005-android-runtime.md) | Android Monitoring Runtime | Draft 0.3 | 001–004, 007 |
 | [RFC-006](RFC-006-validation-compliance.md) | Validation & Compliance | Draft 0.2 | 001–005, 007 |
 | [RFC-007](RFC-007-core-engine.md) | Core Engine & Ports | Accepted 0.4 | 001–004 |
 

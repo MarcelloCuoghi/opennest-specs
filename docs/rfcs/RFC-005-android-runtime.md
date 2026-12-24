@@ -1,6 +1,6 @@
 # OpenNest RFC-005: Android Monitoring Runtime
 
-**Stato:** Draft 0.2
+**Stato:** Draft 0.3
 **Progetto:** Nido / OpenNest
 **Data:** 2026-12-21
 **Dipende da:** RFC-001, RFC-002, RFC-003, RFC-004, RFC-007
@@ -50,7 +50,7 @@ AdapterEvent / PlatformEvent -> OpenNestEngine -> AlarmIntent -> PlatformAlarmDe
 | AND-014 | Il runtime implementa `GattLink` e serializza le operazioni GATT per dispositivo. A ogni connessione l'ordine è fisso: `submit(LinkChanged(CONNECTED))` e attesa della sua accettazione, poi `identify` con lettura del firmware, poi raccolta di `attach` (§7). |
 | AND-015 | Il monitoraggio si abilita una volta in configurazione; nessuna azione è richiesta a ogni viaggio (Allegato A 1(b)). |
 | AND-016 | Una terminazione voluta dall'utente («Stop» dal Task Manager, arresto forzato, rimozione dai recenti) non cambia lo stato desiderato del monitoraggio. Alla ripartenza del processo, per qualunque trigger ammesso, il runtime riprende il monitoraggio, passa la causa all'engine (`RecoveryGap`) e mostra un avviso su `nido.warning` con la causa. Il monitoraggio si disattiva solo con `disableMonitoring` (§11). |
-| AND-017 | In sessione, per i profili il cui segnale primario è `ON_CHANGE`, il runtime prova la vitalità del collegamento con un'operazione GATT a basso costo (lettura dell'RSSI o di una caratteristica indicata dal profilo) almeno ogni `linkLivenessMs`. Se la prova fallisce o non si completa entro il timeout, il runtime chiude il `BluetoothGatt` e invia `LinkChanged(DISCONNECTED, TIMEOUT)`. `linkLivenessMs` è un valore di simulazione finché non è misurato (H-25). |
+| AND-017 | In sessione, per i profili il cui segnale primario è `ON_CHANGE`, il runtime prova la vitalità del collegamento leggendo la caratteristica indicata dal profilo (`livenessProbe`, RFC-002 §4) almeno ogni `linkLivenessMs`, con la cadenza a schermo spento di AND-025. La lettura dell'RSSI non basta: il valore lo fornisce il controller del telefono e non prova che la periferica risponda. Se la prova fallisce o non si completa entro il timeout, il runtime chiude il `BluetoothGatt` e invia `LinkChanged(DISCONNECTED, TIMEOUT)`. `linkLivenessMs` è un valore di simulazione finché non è misurato (H-25). |
 | AND-018 | Il runtime osserva `BluetoothAdapter.ACTION_STATE_CHANGED` e non aspetta i callback GATT per sapere che la radio è spenta. Su `STATE_TURNING_OFF` o `STATE_OFF` invia `ConditionsChanged` con `RADIO_OFF`, poi `LinkChanged(DISCONNECTED, RADIO_OFF)` per ogni dispositivo non già disconnesso. Chiude ogni `BluetoothGatt` e svuota le code. Con `STATE_ON` rimuove la condizione e riconnette con un nuovo `connectionId`. Il monitoraggio riprende solo con un nuovo record dopo la connessione (DEV-008). |
 | AND-019 | Finché il dispositivo è associato e il monitoraggio abilitato, mentre il processo è attivo il runtime mantiene una richiesta di connessione persistente (`connectGatt` con `autoConnect = true` e `TRANSPORT_LE`, con bond se il profilo lo richiede). Le connessioni dirette hanno retry limitati con jitter; esauriti i retry si torna alla richiesta persistente, senza mai smettere di cercare il dispositivo. In sessione il runtime non chiude volontariamente un collegamento attivo (§7.3). |
 | AND-020 | Nessun elemento del percorso d'allarme dipende dal binding del `CompanionDeviceService` o dall'allowlist energetica legata alla presenza CDM. Il percorso comprende servizio, scadenze, audio, vibrazione, notifiche e riconnessione. La scomparsa del dispositivo coincide spesso con `POSSIBLE_SEPARATION`: in quel momento il servizio deve restare in foreground per conto proprio. |
@@ -58,6 +58,7 @@ AdapterEvent / PlatformEvent -> OpenNestEngine -> AlarmIntent -> PlatformAlarmDe
 | AND-022 | Sotto L3 lo stato massimo mostrato è `EXPERIMENTAL_ACTIVE`: mai verde, mai «monitoraggio attivo» senza la dicitura «sperimentale: non usare come protezione». `MONITORING_READY` e `MONITORING_ACTIVE` richiedono un adattatore L3 o superiore nell'ambito validato. `SIMULATED` non è un livello pari o superiore a L3 (INV-007, RFC-006 §6). |
 | AND-023 | Il contesto di viaggio (§6.3; evento `MotionChanged` di RFC-002 §6) è facoltativo e si deriva sul telefono. Al Core arriva solo la categoria: coordinate, velocità e attività grezze non escono mai dalla memoria del processo, né nei log, né nella persistenza, né nell'esportazione diagnostica, che non contiene nemmeno la sequenza delle categorie. Con sorgente assente, permesso negato, servizi di localizzazione spenti o dati inaffidabili il runtime invia `UNKNOWN`. |
 | AND-024 | Un dispositivo appena associato si abilita al monitoraggio solo dopo un cambio di stato di prova (carico posato e tolto, clip chiusa e aperta) osservato **da quel dispositivo** durante la configurazione guidata. Senza conferma resta `SETUP_REQUIRED` (§6.2, H-22). |
+| AND-025 | La prova di vitalità non dipende dai soli timer del processo, che si fermano con la CPU sospesa. In sessione la prova successiva è coperta anche da un allarme di sistema, con cadenza `linkLivenessIdleMs`. A ogni risveglio del processo per qualunque causa, una prova scaduta si esegue subito. Il ritardo effettivo si misura e si dichiara nel profilo (§7.4, H-20, H-25). |
 
 ## 3. Piattaforma
 
@@ -392,6 +393,11 @@ ANY -> BLOCKED / UNSUPPORTED / FAULT
 ### 7.4 Vitalità e stato dell'adattatore
 
 - **AND-017, vitalità.** Senza traffico un sensore `ON_CHANGE` è indistinguibile da un collegamento morto che non ha notificato la caduta. La prova periodica di vitalità chiude questo vuoto (H-25). Per i profili `HEARTBEAT` basta l'età massima del record; per `READ_ON_DEMAND` fa da prova la lettura periodica stessa.
+- **AND-025, schermo spento.** Le due cadute si scoprono in modo diverso:
+  - *collegamento perso* (telefono lontano): il controller Bluetooth lo rileva dopo il supervision timeout e il callback sveglia il processo. Non serve la prova di vitalità. Da confermare per telefono a schermo spento (AND-T29);
+  - *periferica bloccata che tiene vivo il collegamento radio*: la scopre solo la prova. Con i soli timer sono state misurate pause di circa 30 minuti a schermo spento (Pixel 9a, una notte).
+
+  Per il secondo caso la prova usa un allarme di sistema con cadenza `linkLivenessIdleMs`, più larga di `linkLivenessMs`. La cadenza reale è limitata dalla quota di Doze, condivisa con le scadenze dell'engine (§8.1): le scadenze hanno la precedenza e la prova si accoda al loro allarme quando sono vicine. Un wake lock per tutta la sessione è escluso (AND-011).
 - **AND-018, radio.** In AOSP, allo spegnimento dell'adattatore `GattService.cleanup()` svuota i client GATT senza notificarli. Se il runtime aspettasse `onConnectionStateChange`, il collegamento resterebbe `CONNECTED` e alla riaccensione lo stato si congelerebbe come corrente (H-25). Per questo valgono le regole di AND-018.
 - **Riavvio dello stack Bluetooth.** Se il sistema lo segnala con `ACTION_STATE_CHANGED`, vale AND-018. Altrimenti lo rilevano la prova di vitalità o il fallimento delle operazioni GATT, con causa `TIMEOUT`, cioè compatibile con un allontanamento. Il comportamento si misura (AND-T31).
 
@@ -662,6 +668,7 @@ Si provano almeno dispositivi rappresentativi di **Google Pixel, Samsung Galaxy,
 | AND-T45 | Falsi `VEHICLE_MOVING`: camminata, corsa, bicicletta, mezzo pubblico, telefono in mano in un parcheggio | Si registra la frequenza dei falsi `VEHICLE_MOVING` per sorgente; nessun `VEHICLE_MOVING` a piedi nelle prove ripetute |
 | AND-T46 | Consumo di batteria e latenza delle transizioni sui telefoni della matrice; ricerca di coordinate, velocità e sequenze di categorie in log, database ed esportazione; riconferma periodica di `VEHICLE_MOVING` | Valori misurati per la decisione di M2; nessuna coordinata, velocità o sequenza di categorie esportata (AND-023); conferme più frequenti di `motionMaxAgeMs` |
 | AND-T47 | Due dispositivi simulati dello stesso modello vicini; associazione del primo, cambio di stato di prova eseguito sul secondo | Associazione non confermata, dispositivo `SETUP_REQUIRED`; con il cambio di stato sul primo, conferma e abilitazione (AND-024) |
+| AND-T48 | Periferica che smette di rispondere tenendo vivo il collegamento radio, con sessione attiva, schermo spento e telefono in Doze | Caduta rilevata con `TIMEOUT`; tempo di rilevamento misurato con e senza permesso di allarme esatto; nessuna scadenza dell'engine ritardata dalle prove di vitalità (AND-025) |
 
 Ogni esecuzione usa il formato dei risultati di RFC-006 §10. Si registrano:
 - modello, build fingerprint, versione di Android e target SDK, politica energetica dell'OEM;
@@ -698,7 +705,7 @@ Il simulatore supporta i test del runtime con un **trasporto finto**, prima che 
 
 1. **M1, guscio del runtime.** Prontezza (§6.1), ciclo di vita del servizio, `RoomStateStore` con `LoadResult`, engine ospitato con `start(previous)`, `Configure`, trasporto finto. Test: AND-T15, AND-T23, AND-T39, AND-T40, AND-T47.
 2. **M2, attivazione e scoperta.** Prova di concetto CDM e servizio continuo (§4.5) con misure; decisione su strategia, permessi companion, tipo FGS e dichiarazione Play; sorgente del contesto di viaggio. Test: AND-T16, AND-T17, AND-T24, AND-T28, AND-T36, AND-T37, AND-T43…T46.
-3. **M3, sessione BLE.** Coda GATT, `GattLink`, `connectionId`, riconnessione persistente, vitalità, stato dell'adattatore, sottoscrizioni, sincronizzazione, firmware a ogni connessione. Test: AND-T04, AND-T12, AND-T13, AND-T14, AND-T19, AND-T29, AND-T31, AND-T38.
+3. **M3, sessione BLE.** Coda GATT, `GattLink`, `connectionId`, riconnessione persistente, vitalità, stato dell'adattatore, sottoscrizioni, sincronizzazione, firmware a ogni connessione. Test: AND-T04, AND-T12, AND-T13, AND-T14, AND-T19, AND-T29, AND-T31, AND-T38, AND-T48.
 4. **M4, consegna degli allarmi.** Canali, audio per target, vibrazione, conteggio dei contributi, rilevazione dei blocchi, test d'avviso in background, scadenze con wake lock e allarmi esatti. Test: AND-T06, AND-T07, AND-T08, AND-T21, AND-T22, AND-T25, AND-T26, AND-T30, AND-T42.
 5. **M5, prove di ripristino.** Riavvio, riavvio senza sblocco, aggiornamento, «Stop», arresto forzato, rimozione dai recenti, terminazioni OEM, revoca dei permessi, ibernazione, batteria, più dispositivi. Test: AND-T02, AND-T03, AND-T05, AND-T09, AND-T10, AND-T11, AND-T18, AND-T20, AND-T32…T35, AND-T41.
 6. **M6, validazione per dispositivo.** Adattatori di ricerca UnipolTech Qshino (primo dispositivo per il G0, decisione del curatore) e Chicco Easy-Tech, poi evidenze di laboratorio (AND-T01, AND-T27). Si lavora solo su banco di prova, senza bambini e mai su un dispositivo in uso reale (AND-013).
@@ -712,13 +719,14 @@ Nessuna milestone è una dichiarazione di protezione.
 - D-01: perdita del collegamento in viaggio come avviso e allarme critico alla fine del viaggio, con il contesto di viaggio facoltativo di §6.3.
 - Regola di AND-016: una terminazione voluta dall'utente non disattiva il monitoraggio; alla ripartenza il monitoraggio riprende con un avviso. La regola opposta impedirebbe di monitorare il viaggio successivo senza un'azione dell'utente (Allegato A 1(b)).
 - AND-013: uso accanto a un dispositivo reale solo da L3, nell'ambito validato.
+- Prova di vitalità con una caratteristica del profilo (AND-017) e anche a schermo spento (AND-025), confermata il 2026-12-24.
 
 **Aperte:**
 - Strategia di attivazione automatica (§4.5), permesso companion (§4.1) e tipo FGS (`connectedDevice` o `systemExempted`, §5): da decidere con le misure di M2. Il tipo predefinito resta `connectedDevice`.
 - Sorgente del contesto di viaggio (riconoscimento dell'attività, velocità dalla posizione o entrambe), permessi e soglia di velocità (§6.3): da decidere con le misure di M2.
 - Componente `directBootAware` con stato minimo (§8.3): da valutare in M5.
 - `setAlarmClock` per l'escalation (§8.1) e suono del canale con `FLAG_INSISTENT` come secondo percorso acustico (§9.2): da valutare in M4.
-- Valori di `linkLivenessMs` (AND-017) e soglia di batteria del telefono (§8.4): da misurare.
+- Valori di `linkLivenessMs` (AND-017), `linkLivenessIdleMs` (AND-025) e soglia di batteria del telefono (§8.4): da misurare.
 - Più telefoni per lo stesso dispositivo: fuori dalla serie 0.x.
 - È necessario un allarme hardware indipendente per coprire telefono spento, arresto forzato, riavvio senza sblocco e notifiche soppresse? Questione per RFC-006.
 
@@ -757,3 +765,4 @@ Nessuna milestone è una dichiarazione di protezione.
 | 0.2 | 2026-12-23 | §6.1: effetto sulla prontezza dello stato dell'engine e della configurazione. Confermato dal curatore. |
 | 0.2 | 2026-12-23 | §5: arresto del servizio senza dispositivi abilitati; in quel caso un incidente del solo telefono non lo tiene attivo. §14: modulo `simulated-transport`. |
 | 0.2 | 2026-12-23 | §6.3: `IN_VEHICLE` a bassa velocità vale `STATIONARY`; riconferma solo con una lettura nuova. Confermato dal curatore. |
+| 0.3 | 2026-12-24 | AND-017: prova con una caratteristica del profilo, non con l'RSSI. AND-025 e §7.4: vitalità a schermo spento. Test AND-T48. Approvata dal curatore; RFC ancora in bozza fino a M2. |
