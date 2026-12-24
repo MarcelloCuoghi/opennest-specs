@@ -314,12 +314,12 @@ tests:
 
   - id: VAL-34
     hazards: [H-25]
-    scenario: "Bluetooth spento o stack riavviato senza callback GATT"
+    scenario: "Bluetooth spento, stack riavviato senza callback GATT o dispositivo HEARTBEAT che tace"
     preconditions: ["Sessione attiva", "Più telefoni e OEM della matrice"]
-    steps: ["Spegnere il Bluetooth dalle impostazioni rapide", "Attivare e disattivare la modalità aereo", "Misurare il tempo fino a LinkChanged"]
-    expected: "Con ACTION_STATE_CHANGED: LinkChanged(DISCONNECTED, RADIO_OFF) per ogni dispositivo (AND-018); stack riavviato senza broadcast: caduta rilevata dalla prova di vitalità o dal fallimento GATT, con causa TIMEOUT (AND-017); mai MONITORING su una connessione che non esiste"
+    steps: ["Spegnere il Bluetooth dalle impostazioni rapide", "Attivare e disattivare la modalità aereo", "Con un dispositivo HEARTBEAT, interrompere i dati senza disconnettere, anche a schermo spento", "Misurare il tempo fino a LinkChanged"]
+    expected: "Con ACTION_STATE_CHANGED: LinkChanged(DISCONNECTED, RADIO_OFF) per ogni dispositivo (AND-018); stack riavviato senza broadcast: caduta rilevata dalla prova di vitalità o dal fallimento GATT, con causa TIMEOUT (AND-017); silenzio HEARTBEAT: chiusura con causa TIMEOUT (AND-026); mai MONITORING su una connessione che non esiste"
     acceptance: "Nessuna prova con il collegamento rimasto CONNECTED"
-    related_tests: [OBS-T46, AND-T31, OBS-T54]
+    related_tests: [OBS-T46, AND-T31, AND-T49, OBS-T54]
 
   - id: VAL-35
     hazards: [H-26]
@@ -378,9 +378,9 @@ tests:
   - id: VAL-41
     hazards: [H-33]
     scenario: "Test d'avviso dal servizio a schermo spento"
-    preconditions: ["Servizio attivo, schermo spento"]
-    steps: ["Avviare il test d'avviso", "Registrare l'esito dell'audio focus e della riproduzione"]
-    expected: "Test eseguito dal servizio; esiti registrati; percezione confermata dall'utente registrata a parte"
+    preconditions: ["Nessun dispositivo abilitato, sessione o incidente aperto", "Permesso di allarme esatto concesso", "Nessun servizio in foreground"]
+    steps: ["Avviare il test d'avviso e spegnere lo schermo, senza aprire l'app prima della durata minima", "Registrare l'esito di suono (compreso l'audio focus), vibrazione e notifica", "Rispondere alle tre domande sulla percezione"]
+    expected: "Test eseguito dal servizio avviato dal background; esito di ogni canale registrato; percezione di suono, vibrazione e notifica prima dell'apertura dell'app registrata a parte"
     acceptance: "Nessun test d'avviso eseguito solo in primo piano"
     related_tests: [AND-T21]
 
