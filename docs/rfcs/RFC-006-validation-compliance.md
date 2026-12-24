@@ -152,13 +152,14 @@ Gli esiti di ogni gate si registrano in [`docs/safety/release-gates.md`](../safe
 
 ### G0: evidenza di protocollo
 
-Ogni voce ha valore, evidenza e test nella sezione «Semantica e trasporto» della scheda del dispositivo ([modello](../devices/_template.md)). Un campo non provato resta `?` e vale come il caso più sfavorevole (per esempio una sola centrale ammessa, nessuna compatibilità CDM); `UpdateMode`, `StateOnConnect`, `OrderingGuarantee` e `connectSampleFresh` del segnale primario vanno sempre provati.
+Ogni voce ha valore, evidenza e test nella sezione «Semantica e trasporto» della scheda del dispositivo ([modello](../devices/_template.md)). Un campo non provato resta `?` e vale come il caso più sfavorevole (per esempio una sola centrale ammessa, nessuna compatibilità CDM); `UpdateMode`, `StateOnConnect`, `OrderingGuarantee` e `connectSampleFresh` del segnale primario e le letture ripetibili vanno sempre provati.
 
 - [ ] Modello, revisione hardware e firmware identificati; metodo di identificazione del firmware a ogni connessione documentato.
 - [ ] Autenticazione, pairing e bonding (`requiresBonding`) e rotazione degli indirizzi (`addressRotation`) documentati.
 - [ ] Capacità realmente leggibili, non solo dichiarate dal produttore (`CapabilityAccess`).
 - [ ] `UpdateMode`, intervallo di heartbeat, `StateOnConnect` e `OrderingGuarantee` provati (RFC-002 §4).
 - [ ] Freschezza della lettura alla connessione provata (`connectSampleFresh`): un valore in cache non conta come lettura fresca.
+- [ ] Letture ripetibili: la lettura di `livenessProbe` (`ON_CHANGE`) e tutte quelle dell'adattatore (`HEARTBEAT`, `READ_ON_DEMAND`) non cambiano lo stato del dispositivo, ripetute almeno per la durata di una sessione di prova, con numero e intervallo registrati (RFC-002 §4, RFC-005 §7.4).
 - [ ] Rilevabilità a seduta vuota (`advertisesWhenIdle`) e necessità di connessione continua (`requiresContinuousConnection`) provate.
 - [ ] Compatibilità con l'associazione `CompanionDeviceManager` provata (RFC-005 §4).
 - [ ] Parametri di connessione e supervision timeout misurati (H-21).
@@ -390,3 +391,4 @@ opennest-specs/docs/
 | 0.1 | 2026-12-19 | Bozza iniziale. |
 | 0.2 | 2026-12-21 | Fonti normative riverificate: obbligo d'uso dell'art. 172 CdS, definizione dell'art. 1, art. 3 lett. b) completa, lettera e) dell'Allegato A, obblighi dell'art. 5, CRA e D.Lgs. 211/2026, GPSR senza attribuzioni non sostenute dal testo; link Normattiva sostituito. REG-10…13. H-13 riscritto, H-19…H-24. Livelli L0…L4 legati ai gate, nessuna prova con bambini. Nuove metriche di latenza. DoD del prototipo allineata a RFC-007. Include i rilievi della revisione indipendente: registro degli hazard come unica fonte, con catena causale, gravità, incertezza, requisiti, test e rischio residuo, e nuovi H-25…H-33; matrice VAL con precondizioni, passi, esito, accettazione e test collegati, VAL-03/04/05 divisi in VAL-25…VAL-33 e nuovi VAL-34…VAL-41; formato unico dei risultati per VAL e AND-T, con regole di privacy; checklist G0 con i campi di semantica e trasporto; eccezione di coesistenza solo da L3; etichette di maturità allineate a `MaturityLevel`; REG-05 esteso al telefono; liste di comunicazione completate; ruoli e criteri tradotti. Seconda verifica: rimandi di REG-02 e REG-04 completati. |
 | 0.2 | 2026-12-22 | Decisioni del curatore confermate; D-01 modificata: hazard H-34 (contesto di viaggio), VAL-42, REG-01 aggiornato; curatore revisore di sicurezza per la 0.x (§13). Resta in bozza fino a G0. |
+| 0.2 | 2026-12-24 | §7, G0: letture ripetibili senza effetti sul dispositivo. |
