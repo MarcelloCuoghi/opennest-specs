@@ -379,8 +379,8 @@ tests:
     hazards: [H-33]
     scenario: "Test d'avviso dal servizio a schermo spento"
     preconditions: ["Nessun dispositivo abilitato, sessione o incidente aperto", "Permesso di allarme esatto concesso", "Nessun servizio in foreground"]
-    steps: ["Avviare il test d'avviso e spegnere lo schermo", "Registrare l'esito di suono (compreso l'audio focus), vibrazione e notifica", "Rispondere alle tre domande sulla percezione"]
-    expected: "Test eseguito dal servizio avviato dal background; esito di ogni canale registrato; percezione di suono, vibrazione e notifica registrata a parte"
+    steps: ["Avviare il test d'avviso e spegnere lo schermo, senza aprire l'app prima della durata minima", "Registrare l'esito di suono (compreso l'audio focus), vibrazione e notifica", "Rispondere alle tre domande sulla percezione"]
+    expected: "Test eseguito dal servizio avviato dal background; esito di ogni canale registrato; percezione di suono, vibrazione e notifica prima dell'apertura dell'app registrata a parte"
     acceptance: "Nessun test d'avviso eseguito solo in primo piano"
     related_tests: [AND-T21]
 
